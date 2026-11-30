@@ -68,15 +68,27 @@ function buildUserscriptExtension(baseDir, features = {}, proxy = null) {
     fs.writeFileSync(path.join(dest, id + '.js'), `(() => { ${matchGuard}\n const SCRIPT_ID=${JSON.stringify(id)};\n${runtime}\n${managed}\n${react}\n${vendor}\ndocument.documentElement.setAttribute('data-lrx-script-' + SCRIPT_ID, 'loaded');\n})();`);
     content.push({ matches, js: [id + '.js'], run_at: runAt, world: 'MAIN' });
   }
+  const ocCprEnabled = features['torn.ocMinCprScript'] !== false;
+  if (ocCprEnabled) {
+    // This helper only needs the DOM and can message the worker from the isolated world.
+    const vendor = fs.readFileSync(path.join(APP_ROOT, 'userscripts', 'oc-min-cpr.user.js'), 'utf8');
+    const end = vendor.search(/\r?\n  let crimeData = \{\};/);
+    if (end < 0) throw new Error('Torn OC min CPR adapter no longer matches the bundled version');
+    const adapter = fs.readFileSync(path.join(source, 'oc-min-cpr.js'), 'utf8');
+    fs.writeFileSync(path.join(dest, 'oc-min-cpr.js'), vendor.slice(0, end) + '\n' + adapter + '\n})();\n');
+    fs.copyFileSync(path.join(source, 'oc-min-cpr.css'), path.join(dest, 'oc-min-cpr.css'));
+    content.push({ matches: ['https://www.torn.com/factions.php*'], js: ['oc-min-cpr.js'], css: ['oc-min-cpr.css'], run_at: 'document_idle' });
+  }
   // The bridge token and port change on every start. A content-derived version makes Chromium
   // replace a cached background worker (and its old token) instead of reusing it.
   const digest = require('crypto').createHash('sha256');
-  for (const file of fs.readdirSync(dest).sort()) if (file.endsWith('.js')) digest.update(file).update(fs.readFileSync(path.join(dest, file)));
+  for (const file of fs.readdirSync(dest).sort()) if (/\.(js|css)$/.test(file)) digest.update(file).update(fs.readFileSync(path.join(dest, file)));
   digest.update(JSON.stringify(content));
   const h = digest.digest();
   const version = `1.${h.readUInt16BE(0)}.${h.readUInt16BE(2)}`;
   fs.writeFileSync(path.join(dest, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'LRX Torn userscripts', version,
-    background: { service_worker: 'background.js' }, host_permissions: ['https://ffscouter.com/*', 'https://weav3r.dev/*', ...(proxy ? ['http://127.0.0.1/*'] : [])], content_scripts: content }));
+    background: { service_worker: 'background.js' }, host_permissions: ['https://ffscouter.com/*', 'https://weav3r.dev/*',
+      ...(ocCprEnabled ? ['https://raw.githubusercontent.com/*'] : []), ...(proxy ? ['http://127.0.0.1/*'] : [])], content_scripts: content }));
   return dest;
 }
 module.exports = { buildUserscriptExtension, adaptOpenMarket };

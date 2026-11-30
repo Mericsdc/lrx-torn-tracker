@@ -1,9 +1,11 @@
-const HOSTS = { 'ff-scouter': 'ffscouter.com', 'tornw3b-bazaars': 'weav3r.dev', 'lrx-bazaar-price': 'weav3r.dev' };
+const HOSTS = { 'ff-scouter': 'ffscouter.com', 'tornw3b-bazaars': 'weav3r.dev', 'lrx-bazaar-price': 'weav3r.dev', 'oc-min-cpr': 'raw.githubusercontent.com' };
 const pending = new Map();
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message?.channel !== 'lrx-userscript-request' || !HOSTS[message.script]) return;
+  if (message?.channel !== 'lrx-userscript-request' || !Object.hasOwn(HOSTS, message.script)) return;
   const run = async () => {
-    if (new URL(sender.url || sender.origin).origin !== 'https://www.torn.com') throw new Error('Invalid userscript origin');
+    const page = new URL(sender.url || sender.origin);
+    const ocCpr = message.script === 'oc-min-cpr';
+    if (page.origin !== 'https://www.torn.com' || ocCpr && page.pathname !== '/factions.php') throw new Error('Invalid userscript origin');
     const key = `${sender.tab?.id}:${message.script}:${message.id}`;
     if (message.action === 'abort') { pending.get(key)?.abort(); return {}; }
     const url = new URL(message.url);
@@ -20,13 +22,15 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         if (!response.ok) return { response: { status: response.status, statusText: response.statusText, responseText: JSON.stringify(result), readyState: 4, finalUrl: message.url } };
         return { response: result };
       }
-      const headers = Object.fromEntries(Object.entries(message.headers || {}).filter(([name]) => !/^(cookie|origin|host|referer|sec-|proxy-)/i.test(name)));
+      const headers = ocCpr ? {} : Object.fromEntries(Object.entries(message.headers || {}).filter(([name]) => !/^(cookie|origin|host|referer|sec-|proxy-)/i.test(name)));
       const method = String(message.method || 'GET').toUpperCase();
       // The scripts only read (GET) and send their own data (POST); nothing else is relayed.
       if (!['GET', 'POST'].includes(method)) throw new Error('Invalid request method');
       if (message.script === 'tornw3b-bazaars' && !url.pathname.startsWith('/api/')) throw new Error('Userscript request is not allowed');
       // The bazaar helper only ever reads one item's public listings
       if (message.script === 'lrx-bazaar-price' && (method !== 'GET' || !/^\/api\/marketplace\/\d{1,6}$/.test(url.pathname) || url.search)) throw new Error('Userscript request is not allowed');
+      if (ocCpr && (method !== 'GET' || url.port || url.search || url.hash ||
+        !/^\/xentac\/oc_role_restrictions\/refs\/heads\/main\/[1-9]\d*\.json$/.test(url.pathname))) throw new Error('Userscript request is not allowed');
       // Redirects are intentionally not followed to a different service.
       const response = await fetch(url.href, { method, headers, body: ['GET', 'HEAD'].includes(method) ? undefined : message.data, credentials: 'omit', redirect: 'error', signal: controller.signal });
       const text = await response.text();

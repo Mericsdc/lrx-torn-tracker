@@ -26,5 +26,12 @@
     "license": "GPL-3.0",
     "source": "https://greasyfork.org/en/scripts/589775-openmarket/code",
     "sha256": "1a78f99cb7a6de3df6188a479081a864c75aaab91eebbaaade0e48fa99ccfa4a"
+  },
+  {
+    "file": "oc-min-cpr.user.js",
+    "version": "1.1",
+    "license": "MIT",
+    "source": "https://raw.githubusercontent.com/nikospag/Torn-OC-min-CPR/be767b42a55d9671a54a8d39ff2fcda91840192c/Torn-OC-min-CPR.user.js",
+    "sha256": "63429135faf2202d303cf9eddefcea3819b483ebbe21f127be13d44f0ee676c4"
   }
 ]

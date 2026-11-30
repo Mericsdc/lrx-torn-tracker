@@ -14,7 +14,7 @@ const { APP_ROOT, T } = require('../app-paths');
 
 const EXT_ID = 'hjpaapdjcgbmeikfnahipphknonhlhib';
 const SHIM_FILE = path.join(APP_ROOT, 'extension-shim', 'tt-electron-shim.js');
-const SHIM_VERSION = 2; // shim değişirse artır → eklenti yeniden kurulur
+const SHIM_VERSION = 3; // shim değişirse artır → eklenti yeniden kurulur
 const CHECK_EVERY_MS = 24 * 3600_000;
 const EXT_PAGES = ['popup.html', 'options.html', 'targets.html', 'tos.html', 'offscreen.html'];
 
@@ -135,23 +135,38 @@ function patchExtension(dir, key) {
   const manifest = JSON.parse(fs.readFileSync(mfile, 'utf8'));
   if (key) manifest.key = key.toString('base64');
   delete manifest.update_url;
+  // Electron cannot show Chromium's optional host prompt in an embedded tab.
+  // Give the verified extension access to its declared HTTPS service hosts at load.
+  // TornTools still controls which services are enabled through its own preferences.
+  if (manifest.manifest_version === 3 && Array.isArray(manifest.optional_host_permissions)) {
+    const serviceHosts = manifest.optional_host_permissions.filter((pattern) => /^https:\/\/[a-z0-9.-]+(?::\d+)?\//i.test(pattern));
+    manifest.host_permissions = [...new Set([...(manifest.host_permissions || []), ...serviceHosts])];
+    manifest.optional_host_permissions = manifest.optional_host_permissions.filter((pattern) => !serviceHosts.includes(pattern));
+  }
   fs.writeFileSync(mfile, JSON.stringify(manifest, null, 2));
   // "_" ile başlayan klasörler paketsiz yüklemede reddedilir
   fs.rmSync(path.join(dir, '_metadata'), { recursive: true, force: true });
 
   const shim = fs.readFileSync(SHIM_FILE, 'utf8');
-  fs.writeFileSync(path.join(dir, 'tt-electron-shim.js'), shim);
+  const shimPath = path.join(dir, 'tt-electron-shim.js');
   const bgName = manifest.background?.service_worker;
   if (bgName) {
     const bg = path.join(dir, bgName);
-    fs.writeFileSync(bg, shim + '\n;\n' + fs.readFileSync(bg, 'utf8'));
+    let source = fs.readFileSync(bg, 'utf8');
+    if (!key) {
+      const prefix = fs.readFileSync(shimPath, 'utf8') + '\n;\n';
+      if (!source.startsWith(prefix)) throw new Error('Cached TornTools worker has an unexpected shim prefix');
+      source = source.slice(prefix.length);
+    }
+    fs.writeFileSync(bg, shim + '\n;\n' + source);
   }
+  fs.writeFileSync(shimPath, shim);
   for (const page of EXT_PAGES) {
     const f = path.join(dir, page);
     if (!fs.existsSync(f)) continue;
     const html = fs.readFileSync(f, 'utf8');
     if (html.includes('tt-electron-shim.js')) continue;
-    fs.writeFileSync(f, html.replace(/<head>/i, '<head>\n\t\t<script src="/tt-electron-shim.js"></script>'));
+    fs.writeFileSync(f, html.replace(/<head\b[^>]*>/i, '$&\n\t\t<script src="/tt-electron-shim.js"></script>'));
   }
   return manifest;
 }
@@ -165,18 +180,43 @@ async function ensureTornTools({ baseDir, log = () => {}, force = false }) {
   const root = path.join(baseDir, 'extensions', 'torntools');
   fs.mkdirSync(root, { recursive: true });
   const stateFile = path.join(root, 'state.json');
-  const st = readJson(stateFile, {});
-  const currentDir = st.dir && fs.existsSync(path.join(root, st.dir, 'manifest.json')) ? path.join(root, st.dir) : null;
+  const st = readJson(stateFile, {}) || {};
+  const cacheName = typeof st.dir === 'string' && /^[\w.-]+$/.test(st.dir) && st.dir !== '.' && st.dir !== '..';
+  const currentDir = cacheName && fs.existsSync(path.join(root, st.dir, 'manifest.json')) ? path.join(root, st.dir) : null;
   const fresh = currentDir && st.shim === SHIM_VERSION && Date.now() - (st.checkedAt || 0) < CHECK_EVERY_MS;
   if (fresh && !force) return { dir: currentDir, version: st.version, updated: false };
 
   let tmp = null;
+  function install(version, key, checkedAt) {
+    patchExtension(tmp, key);
+    const finalName = `v${version}-${path.basename(tmp).slice(4)}`;
+    const dir = path.join(root, finalName);
+    const nextState = tmp + '.json';
+    try {
+      fs.writeFileSync(nextState, JSON.stringify({ dir: finalName, version, checkedAt, shim: SHIM_VERSION }, null, 2));
+      fs.renameSync(tmp, dir);
+      tmp = dir;
+      fs.renameSync(nextState, stateFile);
+      tmp = null;
+    } finally {
+      fs.rmSync(nextState, { force: true });
+    }
+    // A locked file in an old install does not invalidate the active copy.
+    try {
+      for (const d of fs.readdirSync(root)) {
+        if (d !== finalName && d !== 'state.json') fs.rmSync(path.join(root, d), { recursive: true, force: true });
+      }
+    } catch (error) { log('TornTools eski önbellek temizliği:', error.message); }
+    log('TornTools kuruldu:', version);
+    return { dir, version, updated: true };
+  }
+
   try {
     const res = await fetch(crxUrl(), { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': `Mozilla/5.0 Chrome/${process.versions.chrome}` } });
     if (!res.ok) throw new Error(`Chrome Web Store HTTP ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     const { zip, key } = parseCrx(buf);
-    tmp = path.join(root, `tmp-${Date.now()}`);
+    tmp = fs.mkdtempSync(path.join(root, 'tmp-'));
     unzip(zip, tmp);
     const version = readJson(path.join(tmp, 'manifest.json'), {}).version;
     if (!version) throw new Error(T('manifest.json okunamadı', 'Could not read manifest.json'));
@@ -186,19 +226,22 @@ async function ensureTornTools({ baseDir, log = () => {}, force = false }) {
       fs.writeFileSync(stateFile, JSON.stringify({ ...st, checkedAt: Date.now() }, null, 2));
       return { dir: currentDir, version, updated: false };
     }
-    patchExtension(tmp, key);
-    const finalName = `v${version}-${Date.now()}`;
-    fs.renameSync(tmp, path.join(root, finalName));
-    tmp = null;
-    fs.writeFileSync(stateFile, JSON.stringify({ dir: finalName, version, checkedAt: Date.now(), shim: SHIM_VERSION }, null, 2));
-    for (const d of fs.readdirSync(root)) {
-      if (d !== finalName && d !== 'state.json') fs.rmSync(path.join(root, d), { recursive: true, force: true });
-    }
-    log('TornTools kuruldu:', version);
-    return { dir: path.join(root, finalName), version, updated: true };
+    return install(version, key, Date.now());
   } catch (e) {
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
     log('TornTools indirme/güncelleme hatası:', e.message);
+    if (currentDir && st.shim === 2) {
+      // The cached install already passed signature checks. Update its shim even
+      // when the Web Store is unavailable, preserving its key and extension ID.
+      try {
+        tmp = fs.mkdtempSync(path.join(root, 'tmp-'));
+        fs.cpSync(currentDir, tmp, { recursive: true });
+        return install(st.version, null, st.checkedAt || 0);
+      } catch (err) {
+        if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+        log('TornTools yerel uyumluluk güncellemesi:', err.message);
+      }
+    }
     if (currentDir) return { dir: currentDir, version: st.version, updated: false, error: e.message };
     throw e;
   }

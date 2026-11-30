@@ -13,8 +13,11 @@ const build = (features) => {
   try {
     const dest = buildUserscriptExtension(dir, features);
     const manifest = JSON.parse(fs.readFileSync(path.join(dest, 'manifest.json'), 'utf8'));
-    const file = path.join(dest, 'openmarket.js');
-    return { manifest, openMarket: fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null };
+    const read = (name) => {
+      const file = path.join(dest, name);
+      return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    };
+    return { manifest, openMarket: read('openmarket.js'), ocMinCpr: read('oc-min-cpr.js') };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 };
 
@@ -58,6 +61,56 @@ test('bundled OpenMarket matches its pinned upstream hash and GPL notice', () =>
   assert.match(notice, /Auto Bazaar Pricing" by swervelord \[3637232\]/);
 });
 
+test('Torn OC min CPR uses the pinned defaults and loads on faction pages in an isolated world', () => {
+  const { manifest, ocMinCpr } = build({});
+  const entry = manifest.content_scripts.find((content) => content.js.includes('oc-min-cpr.js'));
+  assert.deepEqual(entry, { matches: ['https://www.torn.com/factions.php*'], js: ['oc-min-cpr.js'], css: ['oc-min-cpr.css'], run_at: 'document_idle' });
+  assert.ok(manifest.host_permissions.includes('https://raw.githubusercontent.com/*'));
+  assert.match(ocMinCpr, /"Pet Project": \[/);
+  assert.doesNotMatch(ocMinCpr, /waitForKeyElements|GM_xmlhttpRequest\(/);
+  assert.doesNotThrow(() => new vm.Script(ocMinCpr));
+  const pinned = require('../userscripts/sources.json').find((source) => source.file === 'oc-min-cpr.user.js');
+  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'userscripts', pinned.file))).digest('hex'), pinned.sha256);
+
+  const disabled = build({ 'torn.ocMinCprScript': false });
+  assert.ok(!disabled.manifest.content_scripts.some((content) => content.js.includes('oc-min-cpr.js')));
+  assert.ok(!disabled.manifest.host_permissions.includes('https://raw.githubusercontent.com/*'));
+});
+
+test('OC faction lookup retries after a temporary error and stops retrying a missing file', () => {
+  const { ocMinCpr } = build({});
+  let time = 0, render, answer, calls = 0;
+  vm.runInNewContext(ocMinCpr, {
+    Date: { now: () => time }, URLSearchParams, location: { hash: '#/tab=crimes' },
+    window: { addEventListener() {} },
+    document: {
+      body: {},
+      getElementById: () => ({ querySelector: () => ({ textContent: 'Recruiting' }), querySelectorAll: () => [] }),
+      querySelector: () => ({ hash: '#p=threads&a=123' }),
+    },
+    MutationObserver: class {
+      constructor(fn) { render = fn; }
+      observe() {}
+    },
+    requestAnimationFrame: (fn) => fn(),
+    chrome: { runtime: { sendMessage: (_, callback) => { calls += 1; answer = callback; } } },
+  });
+  assert.equal(calls, 1);
+  render();
+  assert.equal(calls, 1, 'one request at a time');
+  answer({ response: { status: 503 } });
+  time = 29_999;
+  render();
+  assert.equal(calls, 1);
+  time = 30_000;
+  render();
+  assert.equal(calls, 2);
+  answer({ response: { status: 404 } });
+  time = 60_000;
+  render();
+  assert.equal(calls, 2);
+});
+
 const background = () => {
   let listener; const calls = [];
   const context = vm.createContext({ URL, AbortController, Response, setTimeout, clearTimeout,
@@ -93,7 +146,7 @@ test('the bridge forwards the bazaar helper and still ignores unknown scripts', 
   vm.runInContext(fs.readFileSync(path.join(root, 'userscript-extension', 'bridge.js'), 'utf8'), vm.createContext({
     window, location: { origin: 'https://www.torn.com' }, chrome: { runtime: { sendMessage: (m) => sent.push(m.script) } } }));
   const post = (script, origin = 'https://www.torn.com', source = window) => handler({ source, origin, data: { channel: 'lrx-userscript-request', script } });
-  post('lrx-bazaar-price'); post('openmarket'); post('lrx-bazaar-price', 'https://evil.example'); post('lrx-bazaar-price', 'https://www.torn.com', {});
+  post('lrx-bazaar-price'); post('openmarket'); post('oc-min-cpr'); post('lrx-bazaar-price', 'https://evil.example'); post('lrx-bazaar-price', 'https://www.torn.com', {});
   assert.deepEqual(sent, ['lrx-bazaar-price']);
 });
 
@@ -111,4 +164,22 @@ test('the userscript relay only sends the GET and POST requests the scripts use,
   assert.ok((await send({ script: 'ff-scouter', method: 'GET', url: 'https://ffscouter.com/api/v1/get-stats?key=x&targets=1' })).response);
   assert.ok((await send({ script: 'ff-scouter', method: 'POST', url: 'https://ffscouter.com/claim-bounties' })).response);
   assert.equal(calls.length, 3);
+});
+
+test('the OC relay accepts only public faction threshold GETs from the Torn faction page', async () => {
+  const { send, calls } = background();
+  const url = 'https://raw.githubusercontent.com/xentac/oc_role_restrictions/refs/heads/main/123.json';
+  const request = { script: 'oc-min-cpr', url, method: 'GET' };
+  const factionPage = 'https://www.torn.com/factions.php?step=your#/tab=crimes';
+  assert.ok((await send(request)).error);
+  for (const bad of [
+    { method: 'POST' },
+    { url: url + '?key=secret' },
+    { url: url.replace('raw.githubusercontent.com', 'raw.githubusercontent.com:444') },
+    { url: url.replace('123.json', 'index.json') },
+    { url: url.replace('xentac', 'someone-else') },
+  ]) assert.ok((await send({ ...request, ...bad }, factionPage)).error);
+  assert.equal(calls.length, 0);
+  assert.equal((await send(request, factionPage)).response.status, 200);
+  assert.deepEqual(calls, [{ url, method: 'GET' }]);
 });

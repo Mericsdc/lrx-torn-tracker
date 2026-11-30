@@ -18,6 +18,13 @@ Modified when it is loaded (adaptOpenMarket in ../src/main/userscripts.js): its 
 filter sliders, Display Case, Inventory and Faction Armory handlers are switched off, and bonus
 titles are read from an inert parsed document instead of innerHTML. The bundled file is unchanged.
 
+Torn OC min CPR 1.1
+Authors: underko [3362751] and xentac [3354782]. License: MIT.
+https://github.com/nikospag/Torn-OC-min-CPR
+The bundled source is unchanged. Torn Tracker uses its default threshold table and
+an adapter for the Recruiting and Planning views. The adapter reads public faction
+thresholds from xentac/oc_role_restrictions using the faction ID, without any Torn API key.
+
 React / React DOM 19.2.0 (dependency declared by FF Scouter)
 Copyright (c) Meta Platforms, Inc. and affiliates. License: MIT.
 The exact Torn-hosted dependency is recorded in sources.json.

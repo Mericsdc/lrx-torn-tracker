@@ -122,10 +122,37 @@
     getBadgeBackgroundColor: ok([0, 0, 0, 0]), setIcon: ok(undefined), setTitle: ok(undefined),
     getTitle: ok('TornTools'), setPopup: ok(undefined), onClicked: mkEvent(),
   });
-  fill(c, 'permissions', {
-    contains: ok(true), request: ok(true), remove: ok(true),
-    getAll: ok({ origins: [], permissions: [] }), onAdded: mkEvent(), onRemoved: mkEvent(),
-  });
+  const manifest = c.runtime?.getManifest?.() || {};
+  const origins = manifest.host_permissions || [];
+  const permissions = manifest.permissions || [];
+  const originOf = (pattern) => {
+    if (typeof pattern !== 'string' || !pattern.startsWith('https://')) return null;
+    try {
+      const url = new URL(pattern);
+      return url.username || url.password ? null : url.origin;
+    } catch { return null; }
+  };
+  const grantedOrigins = new Set(origins.map(originOf).filter(Boolean));
+  const isGranted = ({ origins: requested = [], permissions: names = [] } = {}) =>
+    requested.every((pattern) => grantedOrigins.has(originOf(pattern))) &&
+    names.every((name) => permissions.includes(name));
+  const installPermissions = (ns) => {
+    const native = ns.permissions;
+    if (!native) {
+      setProp(ns, 'permissions', {
+        contains: ok(isGranted), request: ok(isGranted), remove: ok(false),
+        getAll: ok(() => ({ origins: [...origins], permissions: [...permissions] })),
+        onAdded: mkEvent(), onRemoved: mkEvent(),
+      });
+      return;
+    }
+    if (typeof native.request !== 'function' || typeof native.contains !== 'function') return;
+    // Chromium looks up a window before checking whether anything needs granting.
+    // Use its own permission check for hosts the manifest already grants.
+    const request = native.request;
+    setProp(native, 'request', (...args) =>
+      (isGranted(args[0]) ? native.contains : request).apply(native, args));
+  };
 
   /* ---------------- runtime ---------------- */
   if (c.runtime) {
@@ -199,13 +226,19 @@
   const nsList = [c, g.browser].filter((x, i, a) => x && typeof x === 'object' && a.indexOf(x) === i);
   const mirror = (ns) => {
     if (ns === c) return;
-    for (const k of ['alarms', 'notifications', 'offscreen', 'action', 'permissions']) fill(ns, k, c[k]);
+    for (const k of ['alarms', 'notifications', 'offscreen', 'action']) fill(ns, k, c[k]);
     if (ns.runtime && c.runtime) for (const k of ['getContexts', 'openOptionsPage']) fill(ns.runtime, k, c.runtime[k]);
     if (!ns.tabs && c.tabs) setProp(ns, 'tabs', c.tabs);
     else if (ns.tabs && c.tabs) for (const k of ['create', 'update', 'query']) fill(ns.tabs, k, c.tabs[k]);
     if (ns.storage && c.storage) fill(ns.storage, 'sync', c.storage.sync);
   };
-  nsList.forEach(mirror);
+  const permissionApis = new Set();
+  for (const ns of nsList) {
+    mirror(ns);
+    if (ns.permissions && permissionApis.has(ns.permissions)) continue;
+    installPermissions(ns);
+    permissionApis.add(ns.permissions);
+  }
 
   const isSW = typeof g.ServiceWorkerGlobalScope !== 'undefined' && g instanceof g.ServiceWorkerGlobalScope;
   if (isSW && c.runtime) {
