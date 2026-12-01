@@ -90,7 +90,7 @@ npm run test:all   # all automated tests
 
 More in [docs/TESTING.md](docs/TESTING.md). The website is described in [docs/WEBSITE.md](docs/WEBSITE.md) and the membership service in [premium/README.md](premium/README.md).
 
-**Releasing.** Update `package.json` and `package-lock.json`, add `docs/releases/<version>.md`, and push the commit. Push its matching `v<version>` tag or run the *Publish release* workflow from Actions. The workflow verifies the Windows ZIP and update package from that commit before publishing them. Run `python tools/build-release.py` to verify a build locally.
+**Releasing.** Update `package.json` and `package-lock.json`, add `docs/releases/<version>.md`, and push the commit. Push its matching `v<version>` tag or run the *Publish release* workflow from Actions. The workflow verifies the Windows ZIP and update package from that commit before publishing them. To verify a build locally, install the locked build tools with `npm ci --ignore-scripts` and run `python tools/build-release.py`.
 
 The repository contains no API keys or personal data. `data/` and environment files are ignored by Git and never packaged.
 

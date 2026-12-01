@@ -1,8 +1,8 @@
 """Build clean, matching Windows and updater ZIPs from an exact Git commit.
 
-Only committed source and a previously published, SHA-256-pinned Windows runtime
-are used. Local settings, credentials, databases and development dependencies are
-never inputs. Requires Python 3 and Node 24; no Python packages.
+Packages use committed source and a previously published, SHA-256-pinned Windows
+runtime. Local settings, credentials and databases are excluded. Requires Python 3,
+Node 24 and the locked npm build tools installed with `npm ci --ignore-scripts`.
 """
 import hashlib
 import io
@@ -75,8 +75,15 @@ with zipfile.ZipFile(io.BytesIO(runtime)) as archive:
         target = portable.joinpath(*relative.parts)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(archive.read(item))
-assert (portable / 'TornTracker.exe').is_file()
+executable = portable / 'TornTracker.exe'
+assert executable.is_file()
 assert (portable / 'locales' / 'en-US.pak').is_file()
+
+# Use the committed icon tool and resolve its npm dependency from the checkout.
+subprocess.run(
+    ['node', '--input-type=module', '-', str(executable), str(app / 'assets' / 'icon.ico')],
+    input=(source_dir / 'tools' / 'windows-icon.mjs').read_bytes(), cwd=REPO, check=True,
+)
 
 notes = notes_file.read_text(encoding='utf-8')
 (STAGE / 'notes.md').write_text(notes, encoding='utf-8')
