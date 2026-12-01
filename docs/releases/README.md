@@ -4,6 +4,7 @@ Each file is the GitHub release text for that version. The newest version is at 
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [1.6.27](1.6.27.md) | 2026-12-01 | Preserve Torn's native inventory and equipment requests |
 | [1.6.26](1.6.26.md) | 2026-12-01 | Torn OC min CPR and recovery fixes for TornTools permissions and faction threshold lookups |
 | [1.6.21](1.6.21.md) | 2026-11-23 | SVG country flag backdrops on all 11 Travel Country Cards with dual-axis gradient blending across all 5 themes |
 | [1.6.20](1.6.20.md) | 2026-11-23 | Fixes for 1.6.18/1.6.19: Stock price alert crash, TCT times, Add to plan, By Country view, 48h travel history, member travel log, Members/radar travel fields, form drafts, 30d/90d coverage, Faction Hub security and privacy |

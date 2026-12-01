@@ -8,13 +8,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'torn-helpers', 'session-guard.js'), 'utf8');
 
-function page(cookie) {
+function page(cookie, pathname = '/index.php') {
   const sent = [];
   function XMLHttpRequest() {}
   XMLHttpRequest.prototype.open = function (_method, url) { this.url = url; };
   XMLHttpRequest.prototype.send = function (body) { sent.push({ via: 'xhr', url: this.url, body }); };
   const window = { URL, URLSearchParams, FormData, Request, Blob, XMLHttpRequest,
-    location: { href: 'https://www.torn.com/index.php', pathname: '/index.php', search: '', assign() {} },
+    location: { href: 'https://www.torn.com' + pathname, pathname, search: '', assign() {} },
     document: { cookie, addEventListener() {}, body: { dataset: {} } },
     fetch: async (input, options) => { sent.push({ via: 'fetch', url: typeof input === 'string' ? input : input.url, body: options?.body }); return {}; } };
   window.window = window;
@@ -65,4 +65,28 @@ test('requests to other sites and requests without a token cookie are not touche
   assert.deepEqual(other.xhr('https://example.invalid/x?rfcv=old', 'rfcv=old'), { via: 'xhr', url: 'https://example.invalid/x?rfcv=old', body: 'rfcv=old' });
   const none = page('PHPSESSID=x');
   assert.deepEqual(none.xhr('/page.php?rfcv=old', 'rfcv=old&a=x%20y'), { via: 'xhr', url: '/page.php?rfcv=old', body: 'rfcv=old&a=x%20y' });
+});
+
+test('native Items requests retain the token supplied by Torn even if the cookie differs', async () => {
+  const { xhr, window, sent } = page('rfc_v=old-cookie', '/item.php');
+  const url = '/item.php?rfcv=page-token';
+  const body = 'rfcv=page-token&category=primary';
+  assert.deepEqual(xhr(url, body), { via: 'xhr', url, body });
+
+  const loader = '/page.php?sid=itemsData&rfcv=page-token';
+  const fields = new URLSearchParams(body);
+  await window.fetch(loader, { method: 'POST', body: fields });
+  assert.equal(sent.at(-1).url, loader);
+  assert.equal(sent.at(-1).body, fields);
+});
+
+test('requests to the Items endpoint from a different Torn page also retain their token', async () => {
+  const { xhr, window, sent } = page('rfc_v=old-cookie');
+  const url = 'https://www.torn.com/item.php?rfcv=page-token';
+  const body = 'rfcv=page-token&category=primary';
+  const request = new Request(url, { method: 'POST', body });
+  await window.fetch(request);
+  assert.equal(sent.at(-1).url, url);
+  assert.equal(sent.at(-1).body, undefined, 'a Request is forwarded without separate init overrides');
+  assert.deepEqual(xhr(url, body), { via: 'xhr', url, body });
 });
