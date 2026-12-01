@@ -30,6 +30,7 @@ const travelWorkspace = require('../../public/travel-workspace');
 const factionWorkspace = require('../../public/faction-workspace');
 const companyAdvisor = require('../../public/company-advisor');
 const { companionData, latestCompanyTraining } = require('./companion');
+const { auctionFinderPath, auctionFinderResponse } = require('./auction-finder');
 const stocksMath = require('../../public/stocks-math');
 const rosterCacheMod = require('./roster-cache');
 
@@ -258,22 +259,26 @@ function checkTornAvailability() {
   if (tornConnectionFailure?.retryAt > Date.now()) throw tornConnectionFailure.error;
 }
 
-async function tornRaw(pathq, expectedGeneration = keyGen) {
+async function tornRaw(pathq, expectedGeneration = keyGen, { signal, redirect } = {}) {
   if (!config.apiKey) throw new ApiError(T('API key ayarlanmamış. Ayarlar sekmesinden ekleyin.', 'API key not set. Add it in Settings.'), 'NO_KEY');
   checkTornAvailability();
   await throttle();
+  signal?.throwIfAborted();
   if (expectedGeneration !== keyGen) throw Object.assign(new ApiError(T('Torn hesabı değişti.', 'Torn account changed.'), 'PLAYER_CHANGED'), { status: 409 });
   checkTornAvailability(); // another caller may have hit a connection failure or the quota while this one waited
   const sep = pathq.includes('?') ? '&' : '?';
   const url = `https://api.torn.com/${pathq}${sep}key=${encodeURIComponent(config.apiKey)}&comment=TornTracker`;
   const started = Date.now();
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'TornTracker/1.0' }, signal: AbortSignal.timeout(20_000) });
+    const timeout = AbortSignal.timeout(20_000);
+    const res = await fetch(url, { headers: { 'User-Agent': 'TornTracker/1.0' }, redirect,
+      signal: signal ? AbortSignal.any([timeout, signal]) : timeout });
     const out = tornReply(res, await res.text());
     tornConnectionFailure = null;
     markSourceOk('torn', Date.now() - started);
     return out;
   } catch (err) {
+    if (signal?.aborted) throw err;
     if (err.name === 'TimeoutError' || err.name === 'AbortError' || (err instanceof TypeError && err.message === 'fetch failed')) {
       // Several pages can ask Torn at once. Briefly reuse a transport failure while the connection recovers.
       tornConnectionFailure = { error: err, retryAt: Date.now() + 8_000 };
@@ -3373,6 +3378,24 @@ async function handleApi(req, res, url) {
       res.on('close', () => { if (!res.writableEnded) gone.abort(); });
       return send(res, 200, await ffScriptProxy.run(await readBody(req), gone.signal));
     }
+    if (p === '/api/auction-finder') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+      if (config.features?.['torn.auctionFinderScript'] === false) return send(res, 403, { error: 'Auction Finder is disabled in Torn Tracker.' });
+      const gone = new AbortController();
+      res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+      const generation = keyGen;
+      const key = config.apiKey;
+      const hideKey = (value) => key ? value.replaceAll(key, '[saved key]') : value;
+      try {
+        const path = auctionFinderPath((await readBody(req)).url);
+        const data = await tornRaw(path, generation, { signal: gone.signal, redirect: 'error' });
+        if (generation !== keyGen) return send(res, 409, { error: 'Torn account changed.' });
+        return send(res, 200, JSON.parse(hideKey(JSON.stringify(auctionFinderResponse(path, data)))));
+      } catch (error) {
+        const status = error.status || (error.code === 'NO_KEY' ? 412 : Number(error.code) === 5 ? 429 : 502);
+        return send(res, status, { error: hideKey(error.message || 'Unable to load Auction Finder data.') });
+      }
+    }
     if (p === '/api/config' && req.method === 'GET') {
       return send(res, 200, {
         hasKey: !!config.apiKey, apiKeyMasked: maskKey(config.apiKey), ffscouterKeyMasked: maskKey(config.ffscouterKey), logKeyMasked: maskKey(config.logKey),
@@ -3678,8 +3701,8 @@ const server = http.createServer(async (req, res) => {
   let url, pathname;
   try { url = new URL(req.url, 'http://127.0.0.1'); pathname = decodeURIComponent(url.pathname); }
   catch { res.writeHead(400); return res.end('Invalid URL'); }
-  if (url.pathname === '/api/ff-script-request') {
-    if (req.headers.authorization !== 'Bearer ' + ffScriptProxy.token) return send(res, 403, { error: T('FF Scouter köprüsüne erişim reddedildi.', 'FF Scouter bridge access denied.') });
+  if (['/api/ff-script-request', '/api/auction-finder'].includes(url.pathname)) {
+    if (req.headers.authorization !== 'Bearer ' + ffScriptProxy.token) return send(res, 403, { error: T('Betiğin köprüsüne erişim reddedildi.', 'Userscript bridge access denied.') });
     return handleApi(req, res, url);
   }
   // Local APIs must not be writable by an unrelated web page.

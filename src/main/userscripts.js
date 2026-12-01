@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { APP_ROOT } = require('../app-paths');
+const { adaptAuctionFinder } = require('./auction-finder');
 /* OpenMarket (GPL-3.0) runs as published, with these local changes, all checked against the bundled version:
    - its sort-menu entries (they press Torn's dropdown button and reorder the listings) and its cloned filter sliders
      are off; the quality and bonus labels stay;
@@ -78,6 +79,15 @@ function buildUserscriptExtension(baseDir, features = {}, proxy = null) {
     fs.writeFileSync(path.join(dest, 'oc-min-cpr.js'), vendor.slice(0, end) + '\n' + adapter + '\n})();\n');
     fs.copyFileSync(path.join(source, 'oc-min-cpr.css'), path.join(dest, 'oc-min-cpr.css'));
     content.push({ matches: ['https://www.torn.com/factions.php*'], js: ['oc-min-cpr.js'], css: ['oc-min-cpr.css'], run_at: 'document_idle' });
+  }
+  if (proxy && features['torn.auctionFinderScript'] !== false) {
+    const vendor = fs.readFileSync(path.join(APP_ROOT, 'userscripts', 'auction-finder.user.js'), 'utf8');
+    const { code, css } = adaptAuctionFinder(vendor);
+    const adapter = fs.readFileSync(path.join(source, 'auction-finder.js'), 'utf8');
+    fs.writeFileSync(path.join(dest, 'auction-finder.js'), "(() => {\nif (location.pathname !== '/amarket.php' || document.getElementById('taf-panel')) return;\n" + adapter + '\n' + code + '\n})();\n');
+    fs.writeFileSync(path.join(dest, 'auction-finder.css'), css);
+    content.push({ matches: ['https://www.torn.com/amarket.php*', 'https://torn.com/amarket.php*'],
+      js: ['auction-finder.js'], css: ['auction-finder.css'], run_at: 'document_idle' });
   }
   // The bridge token and port change on every start. A content-derived version makes Chromium
   // replace a cached background worker (and its old token) instead of reusing it.

@@ -36,6 +36,7 @@ Updates install from inside the app: the update button downloads the newest rele
 | **Merits, events, tools** | Missing honors and medals, the Torn calendar, event guides, networth history, gym and level guides, a purchase price guard |
 | **Torn in tabs** | Built-in Torn tabs with Profile/Attack shortcuts, Google sign-in through your own Chrome or Edge, and optional TornTools, FF Scouter V2 and TornW3B |
 | **Torn page helpers** | Crime XP and $/nerve badges, war and hospital timers, jail bust difficulty, poker odds, below-cost listing warnings, event helpers |
+| **Auction House** | WinterValor’s Auction Finder filters active listings by item, seller, bonuses, stats and current bid |
 
 Five themes (Obsidian, Ocean, Forest, Amethyst, Light), English by default with Turkish optional, and a Feedback button that emails the developer (only what you type, the app version and the app language are sent).
 
@@ -50,6 +51,8 @@ Five themes (Obsidian, Ocean, Forest, Amethyst, Light), English by default with 
 - **Log Out** in Settings removes the local key and ends the membership session.
 
 The Companion cards use the saved key with the official Torn API for company comparisons, market listings, trades, personal balances, gyms, inventory and equipment. Public and Minimal selections are used where available. Private trades and balances require Limited Access or the corresponding custom selections. Companion responses are cached in local process memory. Recorded training dates are retained in the existing local company report. The Companion sends its data only to the local Tracker window and reads from Torn. The chat highlighter runs locally on the focused Torn tab, keeps keywords for that page session and shares no chat data. The clipboard receives a trade summary or message when you choose Copy.
+
+Auction Finder uses the saved key through Torn Tracker to read active auctions and the item catalog from the official Torn API. It caches public results in the embedded browser and leaves bidding to the player.
 
 This is an independent project, not an official Torn product. Membership data handling is described in [premium/PRIVACY.md](premium/PRIVACY.md).
 

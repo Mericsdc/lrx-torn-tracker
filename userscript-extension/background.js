@@ -1,7 +1,24 @@
 const HOSTS = { 'ff-scouter': 'ffscouter.com', 'tornw3b-bazaars': 'weav3r.dev', 'lrx-bazaar-price': 'weav3r.dev', 'oc-min-cpr': 'raw.githubusercontent.com' };
 const pending = new Map();
+async function loadAuctions(message, sender) {
+  const page = new URL(sender.url || sender.origin);
+  if (typeof LRX_FF_PROXY === 'undefined' || !['https://www.torn.com', 'https://torn.com'].includes(page.origin) ||
+    page.pathname !== '/amarket.php' || typeof message.url !== 'string') throw new Error('Auction Finder origin is not allowed.');
+  const url = new URL('/api/auction-finder', LRX_FF_PROXY.url);
+  const response = await fetch(url.href, { method: 'POST', credentials: 'omit', redirect: 'error',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + LRX_FF_PROXY.token },
+    body: JSON.stringify({ url: message.url }), signal: AbortSignal.timeout(30_000) });
+  const result = await response.json();
+  return response.ok ? { data: result } : { error: result.error || 'Unable to load Auction Finder data.' };
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message?.channel !== 'lrx-userscript-request' || !Object.hasOwn(HOSTS, message.script)) return;
+  if (message?.channel !== 'lrx-userscript-request') return;
+  if (message.script === 'auction-finder') {
+    loadAuctions(message, sender).then(respond, () => respond({ error: 'Unable to load Auction Finder data.' }));
+    return true;
+  }
+  if (!Object.hasOwn(HOSTS, message.script)) return;
   const run = async () => {
     const page = new URL(sender.url || sender.origin);
     const ocCpr = message.script === 'oc-min-cpr';

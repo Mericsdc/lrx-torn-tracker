@@ -100,13 +100,22 @@ global.fetch = async (input, options) => {
   const url = new URL(input);
   if (url.hostname === '127.0.0.1') return fetchLocal(input, options);
   assert.equal(url.origin, 'https://api.torn.com');
+  if (url.pathname === '/v2/market/auctionhouse') {
+    assert.equal(options.method ?? 'GET', 'GET');
+    assert.equal(options.redirect, 'error');
+    assert.equal(url.searchParams.get('key'), 'fixture-key');
+    assert.equal(url.searchParams.get('cat'), 'ongoing');
+    assert.equal(url.searchParams.get('comment'), 'TornTracker');
+    return Response.json({ auctionhouse: [], auctionhouse_timestamp: 123,
+      _metadata: { links: { next: '/v2/market/auctionhouse?offset=100&limit=100&key=fixture-key' } } });
+  }
   assert.equal(url.pathname, '/v2/user/money');
   assert.equal(url.searchParams.get('key'), 'fixture-key');
   upstream++;
   await new Promise((resolve) => setTimeout(resolve, 20));
   return new Response(JSON.stringify({ money: { wallet: 42, vault: 8, faction: { money: -5, points: 0 }, private: 'omitted' } }));
 };
-const { server, flushData } = require('../src/server/server');
+const { server, flushData, ffScriptBridge } = require('../src/server/server');
 const ready = new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 after(async () => {
   global.fetch = fetchLocal;
@@ -130,4 +139,28 @@ test('local routes share a cache and reject writes and malformed IDs', async () 
   assert.equal((await fetch(base + 'money', { method: 'POST' })).status, 405);
   assert.equal((await fetch(base + 'market?item=%2f')).status, 400);
   assert.equal(upstream, 1);
+});
+
+test('the Auction Finder bridge authenticates and strips credentials from pagination', async () => {
+  await ready;
+  const bridge = ffScriptBridge();
+  const endpoint = new URL('/api/auction-finder', bridge.url);
+  const send = (url, token) => fetch(endpoint, { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, method: 'DELETE' }) });
+  const auctionUrl = 'https://api.torn.com/v2/market/auctionhouse?cat=ongoing&key=caller-key&comment=caller';
+  assert.equal((await send(auctionUrl, 'wrong')).status, 403);
+  for (const bad of [
+    'https://example.com/v2/market/auctionhouse',
+    'https://api.torn.com/v2/user/profile',
+    'https://api.torn.com/v2/torn/items?selections=user',
+    'https://api.torn.com/v2/market/auctionhouse?cat=finished',
+    'https://api.torn.com/v2/market/auctionhouse?limit=999',
+  ]) assert.equal((await send(bad, bridge.token)).status, 400);
+  const response = await send(auctionUrl, bridge.token);
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.doesNotMatch(text, /fixture-key|caller-key/);
+  const result = JSON.parse(text);
+  assert.equal(result._metadata.links.next, 'https://api.torn.com/v2/market/auctionhouse?cat=ongoing&offset=100&limit=100');
 });

@@ -8,16 +8,17 @@ const crypto = require('crypto');
 const { buildUserscriptExtension, adaptOpenMarket } = require('../src/main/userscripts');
 
 const root = path.join(__dirname, '..');
-const build = (features) => {
+const build = (features, proxy) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lrx-us-'));
   try {
-    const dest = buildUserscriptExtension(dir, features);
+    const dest = buildUserscriptExtension(dir, features, proxy);
     const manifest = JSON.parse(fs.readFileSync(path.join(dest, 'manifest.json'), 'utf8'));
     const read = (name) => {
       const file = path.join(dest, name);
       return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
     };
-    return { manifest, openMarket: read('openmarket.js'), ocMinCpr: read('oc-min-cpr.js') };
+    return { manifest, openMarket: read('openmarket.js'), ocMinCpr: read('oc-min-cpr.js'),
+      auctionFinder: read('auction-finder.js'), auctionCss: read('auction-finder.css') };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 };
 
@@ -182,4 +183,41 @@ test('the OC relay accepts only public faction threshold GETs from the Torn fact
   assert.equal(calls.length, 0);
   assert.equal((await send(request, factionPage)).response.status, 200);
   assert.deepEqual(calls, [{ url, method: 'GET' }]);
+});
+
+test('Auction Finder uses an isolated and optional reader on the native auction page', () => {
+  const proxy = { url: 'http://127.0.0.1:3737/api/ff-script-request', token: 'test-token' };
+  const { manifest, auctionFinder, auctionCss } = build({}, proxy);
+  const entry = manifest.content_scripts.find((item) => item.js.includes('auction-finder.js'));
+  assert.deepEqual(entry, { matches: ['https://www.torn.com/amarket.php*', 'https://torn.com/amarket.php*'],
+    js: ['auction-finder.js'], css: ['auction-finder.css'], run_at: 'document_idle' });
+  assert.match(auctionFinder, /requestAuctionFinder\(validatedUrl\(url\)\)/);
+  assert.doesNotMatch(auctionFinder, /taf-public-api-token|GM_xmlhttpRequest\(|\.click\(\)|scheduleCacheExpiry/);
+  assert.match(auctionCss, /#taf-panel/);
+  assert.doesNotThrow(() => new vm.Script(auctionFinder));
+  assert.equal(build({ 'torn.auctionFinderScript': false }, proxy).auctionFinder, null);
+  assert.equal(build({}).auctionFinder, null);
+});
+
+test('the Auction Finder worker accepts only auction pages and forwards no caller headers', async () => {
+  let listener;
+  const requests = [];
+  const proxy = { url: 'http://127.0.0.1:3737/api/ff-script-request', token: 'test-token' };
+  const context = vm.createContext({
+    URL, AbortSignal, LRX_FF_PROXY: proxy,
+    chrome: { runtime: { onMessage: { addListener: (f) => { listener = f; } } } },
+    fetch: async (url, options) => { requests.push({ url, options }); return Response.json({ auctionhouse: [] }); },
+  });
+  vm.runInContext(fs.readFileSync(path.join(root, 'userscript-extension/background.js'), 'utf8'), context);
+  const auctionUrl = 'https://api.torn.com/v2/market/auctionhouse?cat=ongoing';
+  const send = (from) => new Promise((resolve) => listener({
+    channel: 'lrx-userscript-request', script: 'auction-finder', url: auctionUrl, headers: { Authorization: 'external' },
+  }, { url: from }, resolve));
+  assert.ok((await send('https://www.torn.com/factions.php')).error);
+  assert.ok((await send('https://example.com/amarket.php')).error);
+  assert.deepEqual((await send('https://www.torn.com/amarket.php')).data.auctionhouse, []);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, 'http://127.0.0.1:3737/api/auction-finder');
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer test-token');
+  assert.deepEqual(JSON.parse(requests[0].options.body), { url: auctionUrl });
 });

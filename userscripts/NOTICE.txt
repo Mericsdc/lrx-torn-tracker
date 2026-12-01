@@ -25,6 +25,13 @@ The bundled source is unchanged. Torn Tracker uses its default threshold table a
 an adapter for the Recruiting and Planning views. The adapter reads public faction
 thresholds from xentac/oc_role_restrictions using the faction ID, without any Torn API key.
 
+Torn Auction Finder 1.1.0
+Author: WinterValor [3945658]. License: GPL version 3. See GPL-3.0.txt.
+The bundled source preserves the supplied script. The GPL-3.0 adapters in
+../src/main/auction-finder.js and ../userscript-extension/auction-finder.js use
+the tracker’s saved Torn key through a local read-only bridge. The integration
+loads and filters open listings while the Auction House panel is in use.
+
 React / React DOM 19.2.0 (dependency declared by FF Scouter)
 Copyright (c) Meta Platforms, Inc. and affiliates. License: MIT.
 The exact Torn-hosted dependency is recorded in sources.json.
