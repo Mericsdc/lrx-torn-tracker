@@ -34,6 +34,9 @@ function log(...args) {
 
 process.on('uncaughtException', (err) => log('UNCAUGHT:', err));
 process.on('unhandledRejection', (err) => log('UNHANDLED:', err));
+// The packaged app has no console: keep the key-free membership and key-store warnings in startup.log as well.
+const consoleWarn = console.warn.bind(console);
+console.warn = (...args) => { consoleWarn(...args); if (/^\[(?:premium|secrets)\]/.test(String(args[0]))) log(...args); };
 
 // Tek örnek: ikinci kez açılırsa mevcut pencereyi öne getir (port & oturum çakışmasını önler)
 if (!app.requestSingleInstanceLock()) {

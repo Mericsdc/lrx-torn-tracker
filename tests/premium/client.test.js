@@ -168,3 +168,43 @@ test('legacy connection calls stay compatible; proxy auto-connects and preserves
   assert.equal((await bridge.connect({ consent: false, remember: false })).connected, true);
   assert.equal(calls.filter(c => c.path.endsWith('/auth/torn')).length, 1);
 });
+test('a failed Node request fails over to a sticky fallback transport, supports manual retry, and reports a key-free cause', async (t) => {
+  const seen = [], logged = [];
+  let primaryCalls = 0;
+  const dnsError = Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }) });
+  const fallbackFetch = async (url, init) => {
+    seen.push({ path: url.pathname, ua: init.headers['User-Agent'], redirect: init.redirect });
+    if (url.pathname.endsWith('/v1/auth/torn')) return reply({ mode: 'live', token, tornId: 123456 });
+    return reply({ mode: 'live', account: url.pathname.endsWith('/v1/me') ? { tornId: 123456 } : undefined });
+  };
+  const bridge = createPremiumClient(() => key, { env: {}, defaultServiceUrl: 'https://lrxe8.com/torn-premium', userAgent: 'LRX-TornTracker/9.9.9',
+    fetchImpl: async () => { primaryCalls++; throw dnsError; }, fallbackFetch, onNetworkError: (e) => logged.push(e) });
+  assert.equal((await bridge.status()).connected, true);
+  assert.equal(primaryCalls, 1, 'once fallback succeeds on /v1/info, POST /v1/auth/torn and GET /v1/me skip the broken primary transport');
+  assert.deepEqual(seen.map(s => s.path), ['/torn-premium/v1/info', '/torn-premium/v1/auth/torn', '/torn-premium/v1/me']);
+  assert.ok(seen.every(s => s.ua === 'LRX-TornTracker/9.9.9' && s.redirect === 'error'));
+  assert.deepEqual(logged, []);
+
+  let now = Date.now(), down = true;
+  t.mock.method(Date, 'now', () => now);
+  const recoverable = createPremiumClient(() => key, { env: {}, defaultServiceUrl: 'https://premium.example',
+    fetchImpl: async (url) => { if (down) throw dnsError; if (url.pathname.endsWith('/v1/auth/torn')) return reply({ mode: 'live', token, tornId: 123456 }); return reply({ mode: 'live', account: { tornId: 123456 } }); },
+    fallbackFetch: async () => { throw new Error('net::ERR_NAME_NOT_RESOLVED'); }, onNetworkError: (e) => logged.push(e) });
+  await assert.rejects(recoverable.status(), (e) => e.code === 'PREMIUM_SERVICE_UNREACHABLE' && e.detail === 'ENOTFOUND/ERR_NAME_NOT_RESOLVED');
+  assert.deepEqual(logged, [{ path: '/v1/info', detail: 'ENOTFOUND/ERR_NAME_NOT_RESOLVED' }]);
+  assert.ok(!JSON.stringify(logged).includes(key));
+  down = false;
+  now += 1_500;
+  assert.equal((await recoverable.status({ force: true })).connected, true, 'manual Try again retries after 1s without waiting for the 8s background backoff');
+
+  // A timed-out POST may already have reached the service: it is not sent a second time.
+  let posts = 0;
+  const slow = createPremiumClient(() => key, { env: {}, defaultServiceUrl: 'https://premium.example',
+    fetchImpl: async (url) => { if (url.pathname === '/v1/info') return reply({ mode: 'live' }); throw new DOMException('Timed out', 'TimeoutError'); },
+    fallbackFetch: async () => { posts++; return reply({ mode: 'live', token, tornId: 123456 }); } });
+  await assert.rejects(slow.connect(), (e) => e.code === 'PREMIUM_SERVICE_UNREACHABLE' && e.detail === 'TIMEOUT');
+  assert.equal(posts, 0);
+
+  const html = createPremiumClient(() => key, { env: {}, defaultServiceUrl: 'https://premium.example', fetchImpl: async () => new Response('<html>Bad gateway</html>', { status: 502 }) });
+  await assert.rejects(html.status(), (e) => e.code === 'PREMIUM_SERVICE_RESPONSE' && e.detail === 'HTTP_502');
+});

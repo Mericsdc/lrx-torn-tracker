@@ -1,7 +1,7 @@
 {
   "name": "torn-tracker",
   "productName": "TornTracker",
-  "version": "1.6.28",
+  "version": "1.6.29",
   "description": "LRX Torn Tracker – Torn City masaüstü takip uygulaması: şirket stoku, günlük rapor, çalışanlar, gelir tablosu, sayaçlar, Fair Fight savaş hedef önerileri, TornTools ve yerleşik Torn tarayıcısı.",
   "main": "src/main/electron-main.js",
   "scripts": {
@@ -29,7 +29,7 @@
     "resedit": "2.0.3",
     "vitest": "5.1.0"
   },
-  "updateUrl": "https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/latest.json",
+  "updateUrl": "https://github.com/Mericsdc/lrx-torn-tracker/releases/download/updates/latest.json",
   "premiumServiceUrl": "https://lrxe8.com/torn-premium",
   "repository": {
     "type": "git",

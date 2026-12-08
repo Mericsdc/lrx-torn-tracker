@@ -13,7 +13,7 @@ jobs:
   release:
     if: github.repository == 'Mericsdc/lrx-torn-tracker'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: write
     env:
@@ -33,7 +33,9 @@ jobs:
       - run: npm ci --ignore-scripts --no-fund
       - run: npm run check
       - run: npm run test:all
-      - name: Build and verify clean Windows and update packages
+      - name: Install NSIS Windows installer compiler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nsis
+      - name: Build and verify Windows Setup installer and update package
         run: python3 tools/build-release.py
       - name: Publish verified assets together
         shell: bash
@@ -43,10 +45,23 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           TAG="v$VERSION"
+          if ! gh release view updates >/dev/null 2>&1; then
+            gh release create updates --target "$RELEASE_COMMIT" --title "In-app update channel" --notes "Background channel used by the in-app updater. Download LRX-Torn-Tracker-Setup.exe from the Latest release instead." --prerelease --latest=false
+          fi
+          gh release upload updates "stage/updates/torntracker-app-$VERSION.zip" --clobber
+          gh release upload updates stage/updates/latest.json --clobber
+          gh release edit updates --prerelease --latest=false
+
           if gh release view "$TAG" --json isDraft > stage/existing-release.json 2>/dev/null; then
             test "$(python3 -c 'import json; print(json.load(open("stage/existing-release.json"))["isDraft"])')" = 'True'
           else
             gh release create "$TAG" --target "$RELEASE_COMMIT" --title "LRX Torn Tracker $VERSION" --notes-file stage/notes.md --draft
           fi
-          gh release upload "$TAG" stage/updates/latest.json "stage/updates/torntracker-app-$VERSION.zip" "stage/updates/LRX-Torn-Tracker-win32-x64-$VERSION.zip" stage/updates/LRX-Torn-Tracker-Windows-x64.zip stage/updates/SHA256SUMS.txt --clobber
-          gh release edit "$TAG" --draft=false --latest
+          if [ "$VERSION" = "1.6.29" ]; then
+            # One-time bridge so <= 1.6.28 installs (which still poll releases/latest/download/latest.json)
+            # update in-app to 1.6.29 and switch to the dedicated updates channel; 1.6.30+ uploads only Setup.exe.
+            gh release upload "$TAG" stage/updates/LRX-Torn-Tracker-Setup.exe "stage/updates/torntracker-app-$VERSION.zip" stage/updates/latest.json --clobber
+          else
+            gh release upload "$TAG" stage/updates/LRX-Torn-Tracker-Setup.exe --clobber
+          fi
+          gh release edit "$TAG" --notes-file stage/notes.md --draft=false --latest

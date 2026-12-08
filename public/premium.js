@@ -30,7 +30,7 @@
   const reason = () => field('reason', tr('İşlem notu', 'Reason for change'), '', 'text', 'required minlength="5" maxlength="500"');
   function errorText(error) {
     const code = error.code || error.message;
-    return ({
+    const text = ({
       PREMIUM_SERVICE_UNREACHABLE: tr('Üyelik servisine ulaşılamıyor. Biraz sonra yeniden deneyin.', 'Membership service is unreachable. Please try again shortly.'),
       SESSION_EXPIRED: tr('Üyelik bağlantısı otomatik yenileniyor.', 'Membership is reconnecting automatically.'),
       PREMIUM_CONNECT_REQUIRED: tr('Üyelik bağlantısı otomatik kuruluyor. Biraz sonra yenileyin.', 'Membership is connecting automatically. Refresh shortly.'),
@@ -45,6 +45,8 @@
       PREMIUM_IDENTITY_CHANGED: tr('Torn hesabı değişti. Premium ekranı yeniden yükleniyor.', 'The Torn account changed. Premium is reloading.'),
       TIMEOUT: tr('Üyelik servisi zamanında yanıt vermedi. Biraz sonra yeniden deneyin.', 'The membership service did not respond in time. Please try again shortly.'),
     })[code] || tr('İşlem tamamlanamadı: ', 'Action could not be completed: ') + code;
+    const detail = typeof error.detail === 'string' && /^[A-Za-z0-9_/]{2,80}$/.test(error.detail) ? error.detail : '';
+    return detail ? `${text} (${tr('ayrıntı', 'detail')}: ${detail})` : text;
   }
   // Unknown: configured but not connected (the service is unreachable or connecting, the session is renewing, or there
   // is no key). The snapshot then carries no membership, so a paying member must never read "Not active".
@@ -94,7 +96,7 @@
     }[status];
     // Lifetime members see their own name, never another member's.
     const holder = d.account ? `<b>${esc(d.account.name || (d.account.tornId === 4037017 ? 'Ezlira' : String(d.account.tornId)))}</b><span>[${esc(d.account.tornId)}]</span>` : tr('Üyelik durumu otomatik güncellenir', 'Membership updates automatically');
-    const connection = d.connected ? '' : `<p class="pm-fine-print pm-connection-status" role="status">${esc(d.connectionError ? errorText({ code: d.connectionError }) : tr('Üyeliğiniz uygulamadaki Torn hesabınızla otomatik eşleştirilir. Xanax gönderdiğinizde süre kendi Torn ID’nize tanımlanır.', 'Membership matches your Torn account automatically. Sending Xanax credits time to your own Torn ID.'))}</p>`;
+    const connection = d.connected ? '' : `<p class="pm-fine-print pm-connection-status" role="status">${esc(d.connectionError ? errorText({ code: d.connectionError, detail: d.connectionErrorDetail }) : tr('Üyeliğiniz uygulamadaki Torn hesabınızla otomatik eşleştirilir. Xanax gönderdiğinizde süre kendi Torn ID’nize tanımlanır.', 'Membership matches your Torn account automatically. Sending Xanax credits time to your own Torn ID.'))}</p>`;
     const primary = { active: tr('Üyeliği uzat', 'Extend membership'), expired: tr('Üyeliği yenile', 'Renew membership'), none: tr('Planları gör', 'See plans') }[status];
     return `<header class="pm-hero" data-state="${status}"><div class="pm-hero-content">${d.mode === 'test' ? badge(tr('Test ortamı', 'Test workspace')) : ''}<h2>${esc(title)}</h2><div class="pm-holder"><div class="pm-profile-slot" data-pm-profile hidden></div><p class="pm-holder-text">${holder}</p></div>${connection}${ledger(status)}<div class="pm-hero-actions">${primary ? button('plans', primary, 'pm-primary') : ''}${button('refresh', tr('Yenile', 'Refresh'), 'pm-ghost', `aria-label="${esc(tr('Üyelik durumunu yenile', 'Refresh membership status'))}"`)}</div></div>${seal(status, sub)}</header>`;
   }
@@ -244,10 +246,10 @@
   async function loadAdmin() { admin = await accountRequest('admin'); }
   async function loadMembers() { memberPage = await accountRequest('members', { method: 'POST', body: JSON.stringify(filters) }); }
   // status(true) resolves null when the account changed mid-request: keep the previous snapshot then.
-  async function latest() {
+  async function latest(manual = false) {
     const revision = identityRevision;
     try {
-      const next = await (window.PremiumAccess ? window.PremiumAccess.status(true) : api('/api/premium/status'));
+      const next = await (window.PremiumAccess ? window.PremiumAccess.status(true, manual) : api('/api/premium/status' + (manual ? '?force=1' : '')));
       if (next) { snapshot = next; statusUnavailable = false; }
       return next;
     } catch (error) {
@@ -259,12 +261,12 @@
       throw error;
     }
   }
-  async function refresh({ background = false } = {}) {
+  async function refresh({ background = false, manual = false } = {}) {
     if (loading) return; loading = true;
     if (!snapshot && !host.childElementCount) host.innerHTML = `<p class="pm-muted" role="status">${tr('Üyelik bilgisi yükleniyor…', 'Loading membership…')}</p>`;
     try {
       const focus = document.activeElement;
-      if (!await latest()) return;
+      if (!await latest(manual)) return;
       if (background && (acting || (document.activeElement !== focus && host.contains(document.activeElement)))) return;
       if (!snapshot.account?.admin) { admin = null; memberPage = null; selectedMember = null; tab = 'membership'; }
       else if (tab !== 'membership') { await loadAdmin(); if (tab === 'members') await loadMembers(); }
@@ -322,7 +324,7 @@
       if (targetTab) { tab = targetTab.dataset.premiumTab; selectedMember = null; if (tab !== 'membership') { await loadAdmin(); if (tab === 'members') await loadMembers(); } render(); return; }
       if (b.dataset.memberId) { selectedMember = Number(b.dataset.memberId); render(); return; }
       const action = b.dataset.premiumAction;
-      if (action === 'refresh') { await refresh(); return; }
+      if (action === 'refresh') { await refresh({ manual: true }); return; }
       // The plans live on the membership tab; an admin on another tab is taken there first.
       if (action === 'plans') { if (tab !== 'membership') { tab = 'membership'; selectedMember = null; render(); } showSection('pm-plans'); return; }
       if (action === 'open-settings') { showView('settings'); window.showSettingsTab?.('general'); return; }
@@ -384,7 +386,7 @@
   window.onOverviewRendered = () => { previousOverview?.(); if (snapshot) paintProfile(); };
   const previousLang = window.onLangChanged;
   window.onLangChanged = () => { previousLang?.(); if (state.view === 'premium') render(); };
-  $('#refresh-btn').addEventListener('click', () => { if (state.view === 'premium') refresh(); });
+  $('#refresh-btn').addEventListener('click', () => { if (state.view === 'premium') refresh({ manual: true }); });
   // The automatic refresh never cuts a running entrance short.
   setInterval(() => { if (state.view === 'premium' && tab === 'membership' && document.visibilityState === 'visible' && !acting && (prefersReducedMotion() || !host.querySelector('.pm-enter')) && !host.contains(document.activeElement) && !host.querySelector('[data-feature-open]') && !dirty()) refresh({ background: true }); }, 30_000);
   if (state.view === 'premium') refresh();

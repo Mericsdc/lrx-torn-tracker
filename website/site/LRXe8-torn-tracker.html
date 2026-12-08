@@ -58,9 +58,9 @@
         <div class="rule" aria-hidden="true"></div>
         <h1 id="hero-title" data-i18n="heroTitle">Your Torn day, on one screen.</h1>
         <p class="hero-sub" data-i18n-html="heroSub">Timers, war targets, travel profit and Torn itself in one Windows app. It runs on <b>your own Limited Access API key</b>, and it stays on your PC.</p>
-        <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Windows-x64.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
+        <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
         <ul class="facts" aria-label="Facts">
-          <li data-i18n="factFree">Free</li><li>Windows 10/11</li><li><span class="mono">v1.6.21</span></li><li data-i18n="factEnTr">English · Türkçe</li>
+          <li data-i18n="factFree">Free</li><li>Windows 10/11</li><li><span class="mono">v1.6.29</span></li><li data-i18n="factEnTr">English · Türkçe</li>
         </ul>
       </div>
       <a class="dev-chip" href="https://www.torn.com/profiles.php?XID=4037017" rel="noopener"><span>Ezlira <span class="mono">[4037017]</span></span><small data-i18n="development">Development</small></a>
@@ -153,7 +153,14 @@
       </div>
       <div class="rel-list">
         <details class="rel" open>
-          <summary><span class="rel-v mono">v1.6.21</span><span class="rel-t" data-i18n="rel21t">Country flag backdrops on Travel Country Cards</span><time class="rel-d mono" datetime="2026-11-23">2026-11-23</time><span class="rel-latest" data-i18n="relLatest">Latest</span></summary>
+          <summary><span class="rel-v mono">v1.6.29</span><span class="rel-t" data-i18n="rel29t">Windows Setup installer &amp; resilient Membership connection</span><time class="rel-d mono" datetime="2026-12-08">2026-12-08</time><span class="rel-latest" data-i18n="relLatest">Latest</span></summary>
+          <ul data-i18n-html="rel29">
+            <li>Replaced portable ZIP archives with a single per-user <b>LRX-Torn-Tracker-Setup.exe</b> installer (no administrator prompt, Start Menu &amp; Desktop shortcuts, optional data retention on uninstall) and a dedicated background update channel.</li>
+            <li>Fixed <b>Membership service unreachable</b> errors on networks with broken IPv6, system proxies, custom DNS-over-HTTPS or antivirus HTTPS inspection by preferring IPv4 and automatically failing over to Chromium's Windows network stack.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.21</span><span class="rel-t" data-i18n="rel21t">Country flag backdrops on Travel Country Cards</span><time class="rel-d mono" datetime="2026-11-23">2026-11-23</time></summary>
           <ul data-i18n-html="rel21">
             <li>Added offline vector SVG flag backdrops to all 11 cards in <b>Travel Profit › Country Cards</b> (including the official State of Hawaii flag and stylized Mexican and Cayman Islands coats of arms).</li>
             <li>Dual-axis gradient masking and readability polish blend each flag cleanly into all five themes while respecting reduced-motion and animation settings.</li>
@@ -280,15 +287,15 @@
           <p class="eyebrow" data-i18n="dlEyebrow">Download</p>
           <h2 id="download-title" data-i18n="dlTitle">From download to Torn in a minute.</h2>
           <ol class="steps">
-            <li data-i18n="s1">Extract the ZIP anywhere.</li>
-            <li data-i18n="s2">Open TornTracker.exe.</li>
+            <li data-i18n="s1">Run LRX-Torn-Tracker-Setup.exe (no admin prompt).</li>
+            <li data-i18n="s2">Launch LRX Torn Tracker.</li>
             <li data-i18n-html="s3">Paste your own <b>Limited Access</b> API key.</li>
           </ol>
           <div class="dl-actions">
-            <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Windows-x64.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
+            <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
             <a class="gold-link" href="#releases"><span data-i18n="notes">Release notes</span> →</a>
           </div>
-          <p class="small" data-i18n="dlSmall">Windows 10/11, ZIP. Updates install from inside the app. A Mac version is in development.</p>
+          <p class="small" data-i18n="dlSmall">Windows 10/11 Setup (.exe). Updates install from inside the app. A Mac version is in development.</p>
         </div>
         <div class="faq">
           <details><summary data-i18n="q1">Is it free?</summary><p data-i18n="a1">Yes. All current tools and Torn API data access are free. Premium is optional and paid with in-game Xanax.</p></details>

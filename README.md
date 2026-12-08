@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Windows-x64.zip"><b>Download for Windows</b></a>
+  <a href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe"><b>Download for Windows</b></a>
   &nbsp;·&nbsp; <a href="https://lrxe8.com/torn-tracker">Website</a>
   &nbsp;·&nbsp; <a href="docs/releases">Release notes</a>
   &nbsp;·&nbsp; <a href="https://github.com/Mericsdc/lrx-torn-tracker/issues">Report a bug</a>
@@ -17,8 +17,8 @@
 
 ## Get started
 
-1. Download [`LRX-Torn-Tracker-Windows-x64.zip`](https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Windows-x64.zip) (Windows 10/11).
-2. Extract it anywhere and open `TornTracker.exe`.
+1. Download [`LRX-Torn-Tracker-Setup.exe`](https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe) (Windows 10/11).
+2. Run the installer (no administrator prompt needed) and launch **LRX Torn Tracker**.
 3. Paste your own **Limited Access** Torn API key. The link on the sign-in screen opens Torn's key page with the right options filled in.
 
 Updates install from inside the app: the update button downloads the newest release, checks its SHA-256 and restarts. Your key, settings and data stay where they are. A Mac version is in development.
@@ -103,4 +103,4 @@ New original work, including the website, is under the [Original Additions Licen
 
 ## Türkçe
 
-LRX Torn Tracker, Torn City için ücretsiz bir Windows uygulamasıdır: süreler, savaş hedefleri, seyahat kârı, şirket stoku ve yalnızca bilgi gösteren Torn yardımcıları tek pencerede. ZIP'i [indir](https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Windows-x64.zip), çıkar, `TornTracker.exe`'yi aç ve kendi **Limited Access** API key'ini gir. Key bilgisayarında kalır ve Windows DPAPI ile şifreli saklanır, yani yalnızca senin Windows hesabın okuyabilir (veri klasörü başka bir hesaba veya bilgisayara taşınırsa uygulama key'i yeniden ister; yalnızca yerel sunucuyu çalıştıran `npm run web` key'leri düz metin saklar). Yardımcılar hiçbir şeye tıklamaz ve her özellik Ayarlar'dan kapatılabilir. Uygulama dili varsayılan İngilizcedir, üst çubuktaki EN / TR düğmesiyle Türkçeye geçebilirsin. Sürüm notları [`docs/releases/`](docs/releases) klasöründe ve [web sitesinde](https://lrxe8.com/torn-tracker#releases).
+LRX Torn Tracker, Torn City için ücretsiz bir Windows uygulamasıdır: süreler, savaş hedefleri, seyahat kârı, şirket stoku ve yalnızca bilgi gösteren Torn yardımcıları tek pencerede. Kurulum dosyasını (`LRX-Torn-Tracker-Setup.exe`) [indir](https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe), kur ve kendi **Limited Access** API key'ini gir. Key bilgisayarında kalır ve Windows DPAPI ile şifreli saklanır, yani yalnızca senin Windows hesabın okuyabilir (veri klasörü başka bir hesaba veya bilgisayara taşınırsa uygulama key'i yeniden ister; yalnızca yerel sunucuyu çalıştıran `npm run web` key'leri düz metin saklar). Yardımcılar hiçbir şeye tıklamaz ve her özellik Ayarlar'dan kapatılabilir. Uygulama dili varsayılan İngilizcedir, üst çubuktaki EN / TR düğmesiyle Türkçeye geçebilirsin. Sürüm notları [`docs/releases/`](docs/releases) klasöründe ve [web sitesinde](https://lrxe8.com/torn-tracker#releases).

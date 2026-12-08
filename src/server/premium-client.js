@@ -3,13 +3,24 @@
 const crypto = require('node:crypto');
 const { serviceUrl } = require('./premium-url');
 
-function bridgeError(code, status = 503) { return Object.assign(new Error(code), { code, status }); }
-function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = '', fetchImpl = global.fetch, getRemembered = () => null, setRemembered = () => {} } = {}) {
+function bridgeError(code, status = 503, detail) { return Object.assign(new Error(code), { code, status }, detail ? { detail } : {}); }
+// A short, key-free reason for a failed connection (DNS, TLS, timeout, refused...), shown under the error and logged.
+function networkDetail(error) {
+  if (!error) return 'NETWORK';
+  if (error.name === 'TimeoutError' || error.name === 'AbortError') return 'TIMEOUT';
+  const cause = error.cause || {};
+  const code = cause.code || error.code || (cause.errors && cause.errors[0]?.code) || '';
+  if (/^[A-Z0-9_]{2,60}$/.test(code)) return code;
+  if (/redirect/i.test(String(error.message || cause.message || ''))) return 'REDIRECT';
+  if (/^net::[A-Z0-9_]{2,60}$/.test(String(error.message || ''))) return String(error.message).slice(5);
+  return 'NETWORK';
+}
+function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = '', fetchImpl = global.fetch, fallbackFetch = null, userAgent = 'LRX-TornTracker', onNetworkError = () => {}, getRemembered = () => null, setRemembered = () => {} } = {}) {
   const configured = env.TORN_PREMIUM_SERVICE_URL ?? defaultServiceUrl;
   const test = env.TORN_PREMIUM_TEST_MODE === '1';
   let base = null, invalid = false, session = null, generation = 0;
   let identityRevision = 0;
-  let reconnecting = null, retryAt = 0, connectionError = null, publicInfo = null;
+  let reconnecting = null, retryAt = 0, lastAttemptAt = 0, preferFallback = false, connectionError = null, publicInfo = null;
   if (configured) {
     try {
       base = serviceUrl(configured, { allowLoopbackHttp: test });
@@ -19,12 +30,38 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
   async function request(path, { method = 'GET', body, token, headers = {} } = {}) {
     if (!base) throw bridgeError(invalid ? 'PREMIUM_SERVICE_URL_INVALID' : 'PREMIUM_SERVICE_NOT_CONFIGURED');
     let response;
-    try {
-      const statusRead = path === '/v1/info' || path === '/v1/me';
-      response = await fetchImpl(new URL(path.replace(/^\//, ''), base), { method, redirect: 'error', signal: AbortSignal.timeout(statusRead ? 8_000 : 25_000),
-        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
-        ...(body ? { body: JSON.stringify(body) } : {}) });
-    } catch { throw bridgeError('PREMIUM_SERVICE_UNREACHABLE'); }
+    const statusRead = path === '/v1/info' || path === '/v1/me';
+    const hasFallback = typeof fallbackFetch === 'function';
+    const usingFallbackFirst = hasFallback && preferFallback;
+    const primary = usingFallbackFirst ? fallbackFetch : fetchImpl;
+    const secondary = hasFallback ? (usingFallbackFirst ? fetchImpl : fallbackFetch) : null;
+    const target = new URL(path.replace(/^\//, ''), base);
+    const init = (timeoutMs) => ({ method, redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'User-Agent': userAgent, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    const fullTimeout = statusRead ? 15_000 : 25_000;
+    const firstTimeout = statusRead && secondary && !usingFallbackFirst ? 6_000 : fullTimeout;
+    try { response = await primary(target, init(firstTimeout)); }
+    catch (first) {
+      const firstDetail = networkDetail(first);
+      // Node's fetch ignores the Windows proxy, certificate store (antivirus HTTPS scanning) and secure DNS settings.
+      // Inside Electron the same request is retried once through Chromium's network stack, and once that succeeds it
+      // becomes the preferred transport so subsequent POST/GET calls do not stall on a broken Node transport.
+      if (secondary && (method === 'GET' || firstDetail !== 'TIMEOUT')) {
+        try {
+          response = await secondary(target, init(fullTimeout));
+          preferFallback = !usingFallbackFirst;
+        } catch (second) {
+          const secondDetail = networkDetail(second);
+          const detail = usingFallbackFirst ? secondDetail + '/' + firstDetail : firstDetail + '/' + secondDetail;
+          try { onNetworkError({ path, detail }); } catch {}
+          throw bridgeError('PREMIUM_SERVICE_UNREACHABLE', 503, detail);
+        }
+      } else {
+        try { onNetworkError({ path, detail: firstDetail }); } catch {}
+        throw bridgeError('PREMIUM_SERVICE_UNREACHABLE', 503, firstDetail);
+      }
+    }
     const reader = response.body?.getReader();
     let text = '', size = 0;
     if (!reader) throw bridgeError('PREMIUM_SERVICE_RESPONSE');
@@ -39,10 +76,10 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
       text += decoder.decode();
     } catch (error) {
       if (error.code === 'PREMIUM_RESPONSE_LIMIT') throw error;
-      throw bridgeError('PREMIUM_SERVICE_UNREACHABLE');
+      throw bridgeError('PREMIUM_SERVICE_UNREACHABLE', 503, 'READ_' + networkDetail(error));
     } finally { reader.releaseLock(); }
     let data;
-    try { data = JSON.parse(text); } catch { throw bridgeError('PREMIUM_SERVICE_RESPONSE'); }
+    try { data = JSON.parse(text); } catch { throw bridgeError('PREMIUM_SERVICE_RESPONSE', 503, 'HTTP_' + response.status); }
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw bridgeError('PREMIUM_SERVICE_RESPONSE');
     if (!response.ok) {
       if (response.status === 401 && token && session?.token === token) { session = null; generation++; retryAt = 0; }
@@ -53,7 +90,7 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
   function reset({ forget = true } = {}) {
     const previous = session; session = null; generation++;
     identityRevision++;
-    reconnecting = null; retryAt = 0; connectionError = null; publicInfo = null;
+    reconnecting = null; retryAt = 0; lastAttemptAt = 0; connectionError = null; publicInfo = null;
     if (forget) setRemembered(null);
     if (previous) request('/v1/auth/logout', { method: 'POST', body: {}, token: previous.token }).catch(() => {});
   }
@@ -64,13 +101,15 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
   }
   const hasIdentity = () => test ? Number.isSafeInteger(Number(env.TORN_PREMIUM_TEST_TORN_ID)) && Number(env.TORN_PREMIUM_TEST_TORN_ID) > 0 : !!getKey();
   function statusResult(data) {
-    return { ...data, configured: true, connected: !!session, connectionError: session ? null : connectionError?.code || null, serviceOrigin: base.origin, serviceUrl: base.href.replace(/\/$/, '') };
+    return { ...data, configured: true, connected: !!session, connectionError: session ? null : connectionError?.code || null, connectionErrorDetail: session ? null : connectionError?.detail || null, serviceOrigin: base.origin, serviceUrl: base.href.replace(/\/$/, '') };
   }
-  async function status({ skipReconnect = false } = {}) {
+  async function status({ skipReconnect = false, force = false } = {}) {
     if (!base) return { configured: false, connected: false, code: invalid ? 'PREMIUM_SERVICE_URL_INVALID' : 'PREMIUM_SERVICE_NOT_CONFIGURED', freeApiAccess: true };
     if (session && session.fingerprint !== fingerprint()) reset();
     if (!session && !skipReconnect && hasIdentity()) {
-      if (Date.now() >= retryAt) {
+      const now = Date.now();
+      if (force && now >= lastAttemptAt + 1_000) retryAt = 0;
+      if (now >= retryAt) {
         try { return await connect(); }
         catch (error) { if (error.code === 'PREMIUM_IDENTITY_CHANGED' || session) throw error; }
       }
@@ -94,6 +133,7 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
     if (session) return status({ skipReconnect: true });
     if (reconnecting) return reconnecting;
     const stamp = generation;
+    lastAttemptAt = Date.now();
     const pending = authenticate().catch((error) => {
       if (stamp === generation) {
         retryAt = Date.now() + (error.code === 'PREMIUM_SERVICE_UNREACHABLE' ? 8_000 : 60_000);

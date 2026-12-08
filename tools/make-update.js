@@ -58,6 +58,16 @@ function makeZip(files, root = APP) {
   return Buffer.concat([...locals, cd, end]);
 }
 
+function manifestPackageUrl(updateUrl, version, zipName = `torntracker-app-${version}.zip`) {
+  // GitHub Release'te manifest, imzalı ve süreli bir indirme adresine yönlenir; göreli paket adı oraya
+  // göre çözülürse imzasız adres oluşur (HTTP 618 jwt-not-provided). Bu yüzden tam adres yazıyoruz.
+  // updateUrl .../releases/download/<tag>/latest.json ise paket aynı etikette durur (uygulama içi güncelleme kanalı
+  // "updates"); .../releases/latest/download/latest.json ise sürümün kendi etiketinde (v<sürüm>).
+  const gh = String(updateUrl || '').match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/(?:download\/([A-Za-z0-9._-]+)\/)?/i);
+  const tag = gh && gh[3] ? gh[3] : `v${version}`;
+  return gh ? `https://github.com/${gh[1]}/${gh[2]}/releases/download/${tag}/${zipName}` : zipName;
+}
+
 if (require.main === module) {
 const pkg = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8'));
 const files = listFiles(APP);
@@ -65,12 +75,9 @@ const zip = makeZip(files);
 fs.mkdirSync(OUT, { recursive: true });
 const zipName = `torntracker-app-${pkg.version}.zip`;
 fs.writeFileSync(path.join(OUT, zipName), zip);
-// GitHub Release'te manifest, imzalı ve süreli bir indirme adresine yönlenir; göreli paket adı oraya
-// göre çözülürse imzasız adres oluşur (HTTP 618 jwt-not-provided). Bu yüzden tam adres yazıyoruz.
-const gh = String(pkg.updateUrl || '').match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\//i);
 const manifest = {
   version: pkg.version,
-  url: gh ? `https://github.com/${gh[1]}/${gh[2]}/releases/download/v${pkg.version}/${zipName}` : zipName,
+  url: manifestPackageUrl(pkg.updateUrl, pkg.version, zipName),
   sha256: crypto.createHash('sha256').update(zip).digest('hex'),
   notes: process.argv.slice(2).join(' ') || '',
   publishedAt: new Date().toISOString(),
@@ -80,4 +87,4 @@ console.log(`✓ ${files.length} dosya → ${path.join(OUT, zipName)} (${(zip.le
 console.log(`✓ ${path.join(OUT, 'latest.json')}`);
 console.log('Bu iki dosyayı aynı yere yükle; uygulamada Güncelleme adresi = <o yer>/latest.json');
 }
-module.exports = { listFiles, makeZip };
+module.exports = { listFiles, makeZip, manifestPackageUrl };

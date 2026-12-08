@@ -33,6 +33,9 @@
     credNote: `Bağımsız projeler, teşekkürle anılır. Herhangi bir onay ima edilmez ve lisansları geçerliliğini korur. <a href="${GH}/blob/main/userscripts/NOTICE.txt" rel="noopener">Üçüncü taraf bildirimleri</a>`,
     relEyebrow: 'Sürüm notları', relTitle: 'Sürüm sürüm neler değişti.', relLead: 'Güncellemeler uygulamanın içinden kurulur. Key\'in, ayarların ve verilerin yerinde kalır.',
     relLatest: 'En yeni',
+    rel29t: 'Windows Setup kurulum dosyası ve güçlendirilmiş Üyelik bağlantısı',
+    rel29: '<li>Taşınabilir ZIP paketleri yerine tek dosyalık <b>LRX-Torn-Tracker-Setup.exe</b> kurulum sihirbazına geçildi (yönetici izni istemez, Başlat Menüsü ve Masaüstü kısayolu oluşturur, kaldırırken verileri koruma seçeneği sunar) ve uygulama içi güncellemeler ayrı arka plan kanalına taşındı.</li>'
+      + '<li>Bozuk IPv6 yönlendirmesi, sistem proxy\'si, özel DNS-over-HTTPS veya antivirüs HTTPS taraması olan ağlarda görülen <b>Üyelik servisine ulaşılamıyor</b> hatası IPv4 önceliği ve Electron Chromium ağ yığını yedeğiyle giderildi.</li>',
     rel21t: 'Ülke Kartları için bayrak arka planları',
     rel21: '<li><b>Seyahat Kârı › Ülke Kartları</b> bölümündeki 11 ülkenin tamamına çevrimdışı vektörel SVG bayrak arka planları eklendi (resmî Hawaii eyalet bayrağı, Meksika ve Cayman Adaları armaları dahil).</li>'
       + '<li>Çift eksenli gradyan maskeleme ve okunabilirlik ayarlarıyla bayraklar 5 temanın tamamına doğal biçimde uyum sağlıyor; animasyon kapatma ayarına uyuyor.</li>',
@@ -101,8 +104,8 @@
       + '<li>Kayıtlı Premium ayarların üyeliği yenileyince geri geliyor.</li>'
       + '<li>Mevcut tüm araçlar ücretsiz kalıyor.</li>',
     dlEyebrow: 'İndir', dlTitle: 'İndirmeden Torn\'a bir dakikada.',
-    s1: 'ZIP\'i istediğin yere çıkar.', s2: 'TornTracker.exe\'yi aç.', s3: 'Kendi <b>Limited Access</b> API key\'ini yapıştır.',
-    notes: 'Sürüm notları', dlSmall: 'Windows 10/11, ZIP. Güncellemeler uygulamanın içinden kurulur. Mac sürümü geliştiriliyor.',
+    s1: 'LRX-Torn-Tracker-Setup.exe kurulumunu çalıştır (yönetici izni istemez).', s2: 'LRX Torn Tracker\'ı başlat.', s3: 'Kendi <b>Limited Access</b> API key\'ini yapıştır.',
+    notes: 'Sürüm notları', dlSmall: 'Windows 10/11 Setup (.exe). Güncellemeler uygulamanın içinden kurulur. Mac sürümü geliştiriliyor.',
     q1: 'Ücretsiz mi?', a1: 'Evet. Mevcut tüm araçlar ve Torn API verisine erişim ücretsiz. Premium isteğe bağlıdır ve oyun içi Xanax ile ödenir.',
     q2: 'Hangi API key gerekiyor?', a2: 'Torn ayarlarından oluşturduğun bir Limited Access key. Uygulama giriş ekranında seni oraya yönlendirir.',
     q3: 'Torn\'da serbest mi?', a3: 'Kendi key\'inle resmi API\'yi kullanır ve yardımcıları yalnızca bilgi gösterir. Bağımsız bir projedir, resmi bir Torn ürünü değildir.',

@@ -1,14 +1,15 @@
-"""Build clean, matching Windows and updater ZIPs from an exact Git commit.
+"""Build a clean Windows Setup (.exe) installer and in-app updater package from an exact Git commit.
 
 Packages use committed source and a previously published, SHA-256-pinned Windows
 runtime. Local settings, credentials and databases are excluded. Requires Python 3,
-Node 24 and the locked npm build tools installed with `npm ci --ignore-scripts`.
+NSIS (makensis), Node 24 and the locked npm build tools installed with `npm ci --ignore-scripts`.
 """
 import hashlib
 import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import urllib.request
@@ -36,6 +37,7 @@ with zipfile.ZipFile(io.BytesIO(source)) as archive:
 
 package = json.loads((source_dir / 'package.json').read_text(encoding='utf-8'))
 VERSION = package['version']  # the release version is the committed package.json version
+assert re.fullmatch(r'\d+\.\d+\.\d+', VERSION), VERSION
 notes_file = source_dir / 'docs' / 'releases' / (VERSION + '.md')
 assert notes_file.is_file(), 'Missing release notes: docs/releases/' + VERSION + '.md'
 allowed = json.loads(subprocess.check_output([
@@ -52,9 +54,13 @@ for name in allowed:
 for item in json.loads((app / 'userscripts' / 'sources.json').read_text(encoding='utf-8')):
     assert hashlib.sha256((app / 'userscripts' / item['file']).read_bytes()).hexdigest() == item['sha256']
 
-request = urllib.request.Request(RUNTIME_URL, headers={'User-Agent': 'TornTracker-Release'})
-with urllib.request.urlopen(request, timeout=120) as response:
-    runtime = response.read()
+runtime_cache = os.environ.get('RELEASE_RUNTIME_ZIP')
+if runtime_cache:
+    runtime = pathlib.Path(runtime_cache).read_bytes()
+else:
+    request = urllib.request.Request(RUNTIME_URL, headers={'User-Agent': 'TornTracker-Release'})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        runtime = response.read()
 assert hashlib.sha256(runtime).hexdigest() == RUNTIME_SHA
 with zipfile.ZipFile(io.BytesIO(runtime)) as archive:
     executables = [safe_path(n) for n in archive.namelist() if safe_path(n).name == 'TornTracker.exe']
@@ -86,31 +92,52 @@ subprocess.run(
 )
 
 notes = notes_file.read_text(encoding='utf-8')
-(STAGE / 'notes.md').write_text(notes, encoding='utf-8')
 subprocess.run(['node', 'tools/make-update.js', notes], cwd=app, check=True)
 output = STAGE / 'updates'
-full = output / ('LRX-Torn-Tracker-win32-x64-' + VERSION + '.zip')
-with zipfile.ZipFile(full, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-    for path in sorted(portable.rglob('*')):
-        if path.is_file():
-            archive.write(path, path.relative_to(STAGE).as_posix())
 update = output / ('torntracker-app-' + VERSION + '.zip')
 manifest = json.loads((output / 'latest.json').read_text(encoding='utf-8'))
 assert manifest['version'] == VERSION
-assert manifest['url'] == 'https://github.com/Mericsdc/lrx-torn-tracker/releases/download/v' + VERSION + '/' + update.name
+assert manifest['url'] == 'https://github.com/Mericsdc/lrx-torn-tracker/releases/download/updates/' + update.name
 assert hashlib.sha256(update.read_bytes()).hexdigest() == manifest['sha256']
-with zipfile.ZipFile(update) as small, zipfile.ZipFile(full) as large:
-    assert small.testzip() is None and large.testzip() is None
+
+for path in sorted(portable.rglob('*')):
+    if not path.is_file():
+        continue
+    rel = path.relative_to(portable).as_posix()
+    parts = safe_path(rel).parts
+    assert not any(p in {'.git', '.fallow', '.hallmark', '.sites-state', '.openai', 'data', 'node_modules', 'backups', 'app-backup'} or p.startswith('qa-') for p in parts), rel
+    assert not rel.endswith(('.log', '.sqlite', '.db')), rel
+    assert not any(p.startswith('.env') or p.endswith('.env') and p != 'config.example.env' for p in parts), rel
+
+with zipfile.ZipFile(update) as small:
+    assert small.testzip() is None
     assert set(small.namelist()) == set(allowed)
     for name in allowed:
-        assert small.read(name) == (app / name).read_bytes() == large.read('TornTracker-win32-x64/resources/app/' + name)
-    for name in large.namelist():
-        parts = safe_path(name).parts
-        assert not any(p in {'.git', '.fallow', '.hallmark', '.sites-state', '.openai', 'data', 'node_modules', 'backups', 'app-backup'} or p.startswith('qa-') for p in parts), name
-        assert not name.endswith(('.log', '.sqlite', '.db'))
-        assert not any(p.startswith('.env') or p.endswith('.env') and p != 'config.example.env' for p in parts)
-stable = output / 'LRX-Torn-Tracker-Windows-x64.zip'
-shutil.copyfile(full, stable)
-checksums = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [update, full, stable, output / 'latest.json']}
-(output / 'SHA256SUMS.txt').write_text(''.join(digest + '  ' + name + '\n' for name, digest in checksums.items()), encoding='utf-8')
+        assert small.read(name) == (app / name).read_bytes()
+
+top_files = sorted(p.name for p in portable.iterdir() if p.is_file())
+assert 'TornTracker.exe' in top_files
+for name in top_files:
+    assert re.fullmatch(r'[A-Za-z0-9._-]+', name), name
+uninstall_files = STAGE / 'uninstall-files.nsh'
+uninstall_files.write_text(''.join(f'Delete "$INSTDIR\\{name}"\n' for name in top_files), encoding='utf-8')
+
+setup = output / 'LRX-Torn-Tracker-Setup.exe'
+subprocess.run([
+    'makensis', '-WX', '-V2',
+    '-DVERSION=' + VERSION,
+    '-DSRCDIR=' + str(portable),
+    '-DOUTFILE=' + str(setup),
+    '-DICON=' + str(app / 'assets' / 'icon.ico'),
+    '-DFILES=' + str(uninstall_files),
+    str(source_dir / 'tools' / 'installer' / 'lrx-torn-tracker.nsi'),
+], check=True)
+assert setup.is_file() and setup.stat().st_size > 50_000_000
+assert setup.read_bytes()[:2] == b'MZ'
+
+setup_sha = hashlib.sha256(setup.read_bytes()).hexdigest()
+release_notes = notes.rstrip() + f'\n\n---\n**SHA-256 (`{setup.name}`):** `{setup_sha}`\n'
+(STAGE / 'notes.md').write_text(release_notes, encoding='utf-8')
+
+checksums = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [setup, update, output / 'latest.json']}
 print(json.dumps({'version': VERSION, 'source': COMMIT, 'files': len(allowed), 'checksums': checksums}))

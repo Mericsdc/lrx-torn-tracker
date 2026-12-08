@@ -71,13 +71,13 @@
     if (next && next !== knownOwner) { knownOwner = next; generation++; clearAppearance(); restoreOwner = null; window.dispatchEvent(new Event('lrx-feature-identity-changed')); }
     changed(); return snapshot;
   }
-  async function status(force = false) {
+  async function status(force = false, manual = false) {
     // Connection switched off in Settings: nothing is requested; the server enforces the same rule.
     if (premiumOff()) return snapshot?.disabled ? snapshot : accept({ configured: true, connected: false, disabled: true, code: 'PREMIUM_DISABLED', freeApiAccess: true });
-    if (pending) return pending;
-    if (!force && snapshot && performance.now() - fetched < 15000) return snapshot;
+    if (pending && !manual) return pending;
+    if (!force && !manual && snapshot && performance.now() - fetched < 15000) return snapshot;
     const stamp = generation;
-    const task = api('/api/premium/status').then((data) => stamp === generation ? accept(data) : null).catch((e) => { if (stamp === generation) { deadline = 0; changed(); } throw e; }).finally(() => { if (pending === task) pending = null; });
+    const task = api('/api/premium/status' + (manual ? '?force=1' : '')).then((data) => stamp === generation ? accept(data) : null).catch((e) => { if (stamp === generation) { deadline = 0; changed(); } throw e; }).finally(() => { if (pending === task) pending = null; });
     pending = task; return task;
   }
   // A rejected call drops cached access and refetches status at most once per 30 s. Without the limit,

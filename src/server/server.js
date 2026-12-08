@@ -7,9 +7,11 @@
  * Bağımlılık yok: Node 18+ (global fetch) yeterli.  Çalıştır: npm run web (node src/server/server.js)
  */
 const http = require('http');
+const dns = require('dns');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
+try { dns.setDefaultResultOrder('ipv4first'); } catch {}
 const { APP_ROOT: ROOT, dataDir } = require('../app-paths');
 
 const PORT = Number(process.env.PORT) || 3737;
@@ -77,8 +79,24 @@ const secretsReady = (() => {
   // If the keys can't be opened, nothing is written (the file stays as it is) and the app asks for a key.
   return ready.then(openSecrets).catch((e) => console.warn('[secrets] opening the saved keys failed:', e.message));
 })();
+// Chromium's network stack (Electron only): honours the Windows proxy, certificate store and secure DNS settings that
+// Node's fetch ignores. A private in-memory session: no cookies, no Torn session, no request hooks of the app windows.
+function chromiumFetch() {
+  let electron;
+  try { electron = require('electron'); } catch { return null; }
+  if (!electron || typeof electron !== 'object' || !electron.app || !electron.session) return null;
+  let ses = null;
+  return (url, init) => {
+    if (!electron.app.isReady()) return Promise.reject(Object.assign(new Error('Electron is not ready'), { code: 'NOT_READY' }));
+    ses ||= electron.session.fromPartition('lrx-premium-net');
+    return ses.fetch(String(url), { ...init, bypassCustomProtocolHandlers: true });
+  };
+}
 const premiumClient = require('./premium-client').createPremiumClient(() => config.apiKey, {
   defaultServiceUrl: PKG.premiumServiceUrl || '',
+  fallbackFetch: chromiumFetch(),
+  userAgent: `LRX-TornTracker/${PKG.version || '0'}`,
+  onNetworkError: ({ path: route, detail }) => console.warn('[premium] service unreachable:', route, detail),
   getRemembered: () => config.premiumConnection || null,
   setRemembered: (value) => { if (JSON.stringify(config.premiumConnection || null) !== JSON.stringify(value)) { if (value) config.premiumConnection = value; else delete config.premiumConnection; saveConfig(); } },
 });
@@ -3367,11 +3385,11 @@ async function handleApi(req, res, url) {
           if (action === 'disconnect' && req.method === 'POST') { premiumClient.reset(); return send(res, 200, { ok: true }); }
           return send(res, 403, { error: 'PREMIUM_DISABLED', code: 'PREMIUM_DISABLED' });
         }
-        if (action === 'status' && req.method === 'GET') return send(res, 200, await premiumClient.status());
+        if (action === 'status' && req.method === 'GET') return send(res, 200, await premiumClient.status({ force: url.searchParams.get('force') === '1' }));
         if (action === 'connect' && req.method === 'POST') return send(res, 200, await premiumClient.connect(await readBody(req)));
         if (action === 'disconnect' && req.method === 'POST') { premiumClient.reset(); return send(res, 200, { ok: true }); }
         return send(res, 200, await premiumClient.proxy(action, req.method, req.method === 'POST' ? await readBody(req) : undefined));
-      } catch (error) { return send(res, error.status || 503, { error: error.code || 'PREMIUM_SERVICE_ERROR', code: error.code || 'PREMIUM_SERVICE_ERROR' }); }
+      } catch (error) { return send(res, error.status || 503, { error: error.code || 'PREMIUM_SERVICE_ERROR', code: error.code || 'PREMIUM_SERVICE_ERROR', ...(error.detail ? { detail: String(error.detail).slice(0, 80) } : {}) }); }
     }
     if (p === '/api/ff-script-request' && req.method === 'POST') {
       const gone = new AbortController();

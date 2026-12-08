@@ -278,7 +278,7 @@ async function api(path, opts = {}) {
     const t = new Error(tr('Sunucu zamanında yanıt vermedi. Tekrar dene.', 'The server did not respond in time. Please try again.')); t.name = 'TimeoutError'; t.code = 'TIMEOUT'; throw t;
   }
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(json.error || `HTTP ${res.status}`); e.status = res.status; e.code = json.code; throw e; }
+  if (!res.ok) { const e = new Error(json.error || `HTTP ${res.status}`); e.status = res.status; e.code = json.code; if (typeof json.detail === 'string') e.detail = json.detail; throw e; }
   if (path === '/api/premium/connect') window.PremiumAccess?.accept(json);
   if (['/api/logout', '/api/premium/disconnect', '/api/auth'].includes(path) || (path === '/api/config' && opts.body && /"apiKey"/.test(opts.body))) window.dispatchEvent(new Event('lrx-premium-reset'));
   return json;

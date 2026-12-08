@@ -150,3 +150,15 @@ test('an archive entry that inflates past its declared size is refused (no ZIP b
   const broken = deflated('x.txt', 4, Buffer.from('fine')); broken.writeUInt32LE(0, 0); // no local header where the directory points
   assert.throws(() => unzip(broken, path.join(root, 'c')));
 });
+test('manifestPackageUrl points dedicated update channels at their own tag and legacy URLs at the version tag', () => {
+  const { manifestPackageUrl } = require('../tools/make-update');
+  assert.equal(
+    manifestPackageUrl('https://github.com/Mericsdc/lrx-torn-tracker/releases/download/updates/latest.json', '1.6.29'),
+    'https://github.com/Mericsdc/lrx-torn-tracker/releases/download/updates/torntracker-app-1.6.29.zip',
+  );
+  assert.equal(
+    manifestPackageUrl('https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/latest.json', '1.6.28'),
+    'https://github.com/Mericsdc/lrx-torn-tracker/releases/download/v1.6.28/torntracker-app-1.6.28.zip',
+  );
+  assert.equal(manifestPackageUrl('https://updates.example.com/latest.json', '1.6.29'), 'torntracker-app-1.6.29.zip');
+});
