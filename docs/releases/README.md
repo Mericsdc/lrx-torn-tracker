@@ -4,6 +4,7 @@ Each file is the GitHub release text for that version. The newest version is at 
 
 | Version | Date | Highlights |
 | --- | --- | --- |
+| [1.6.30](1.6.30.md) | 2026-12-11 | Windows certificate recovery for Membership and responsive Overview widget sizes |
 | [1.6.29](1.6.29.md) | 2026-12-08 | Single Windows Setup `.exe` installer, dedicated in-app update channel, and resilient Membership connection |
 | [1.6.28](1.6.28.md) | 2026-12-01 | Torn Auction Finder and corrected Windows executable icon |
 | [1.6.27](1.6.27.md) | 2026-12-01 | Preserve Torn's native inventory and equipment requests |

@@ -161,6 +161,44 @@ test('an unreachable Premium service is probed once and can recover after a shor
   assert.equal((await bridge.status()).connected, true);
   assert.equal(probes, 2);
 });
+test('Windows can recover from both certificate errors before any credential is sent', async () => {
+  let nativeTrust = false, writes = 0;
+  const paths = [];
+  const bridge = createPremiumClient(() => key, {
+    env: {}, defaultServiceUrl: 'https://premium.example/torn-premium',
+    fetchImpl: async (_url, init) => {
+      assert.equal(init.method, 'GET');
+      throw new TypeError('fetch failed', { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' } });
+    },
+    fallbackFetch: async (_url, init) => {
+      assert.equal(init.method, 'GET');
+      throw new Error('net::ERR_CERT_AUTHORITY_INVALID');
+    },
+    windowsFetch: async (url, init) => {
+      assert.equal(url.origin, 'https://premium.example');
+      assert.equal(init.redirect, 'error');
+      paths.push(url.pathname.slice('/torn-premium'.length));
+      if (!nativeTrust) throw Object.assign(new Error('Untrusted certificate'), { code: 'WINDOWS_CERT_VERIFY_FAILED' });
+      if (url.pathname.endsWith('/auth/torn')) {
+        assert.equal(JSON.parse(init.body).apiKey, key);
+        return reply({ mode: 'live', token, tornId: 123456 });
+      }
+      if (url.pathname.endsWith('/features/save')) {
+        writes++;
+        throw Object.assign(new Error('Socket closed after submitting the request'), { code: 'ECONNRESET' });
+      }
+      return reply({ mode: 'live', account: { tornId: 123456 } });
+    },
+  });
+  await assert.rejects(bridge.status(), { code: 'PREMIUM_SERVICE_TLS', detail: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE/ERR_CERT_AUTHORITY_INVALID/WINDOWS_CERT_VERIFY_FAILED' });
+  assert.deepEqual(paths, ['/v1/info']);
+  nativeTrust = true;
+  bridge.reset();
+  assert.equal((await bridge.status()).connected, true);
+  assert.deepEqual(paths, ['/v1/info', '/v1/info', '/v1/auth/torn', '/v1/me']);
+  await assert.rejects(bridge.proxy('feature-save', 'POST', { name: 'Plan' }), { code: 'PREMIUM_SERVICE_UNREACHABLE', detail: 'ECONNRESET' });
+  assert.equal(writes, 1);
+});
 test('legacy connection calls stay compatible; proxy auto-connects and preserves HTTPS paths', async () => {
   const { options, calls } = fixture({ defaultServiceUrl: 'https://lrxe8.com/torn-premium', getRemembered: () => ({ fingerprint: 'old', origin: 'https://other.example', premium: true }) });
   const bridge = createPremiumClient(() => key, options); await bridge.proxy('feature-access', 'GET');

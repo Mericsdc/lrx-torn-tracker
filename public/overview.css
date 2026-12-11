@@ -2,12 +2,13 @@
    the profile, which is always 1 column and whose size sets its height (below). The layout's order is kept at every
    width; sizes are capped to the columns. */
 .ow-wrap { display:flex; align-items:flex-start; gap:16px; min-width:0; }
-#ow-grid { flex:1; min-width:0; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(110px,auto); }
+.ow-grid-frame { flex:1; min-width:0; container:overview / inline-size; }
+#ow-grid { --ow-columns:4; min-width:0; grid-template-columns:repeat(var(--ow-columns),minmax(0,1fr)); grid-auto-rows:minmax(110px,auto); }
 #ow-grid > .ow-w { min-width:0; }
 #ow-grid > [data-size="S"] { grid-column:span 1; }
 #ow-grid > [data-size="M"] { grid-column:span 2; }
-#ow-grid > [data-size="L"] { grid-column:span 3; }
-#ow-grid > [data-size="W"] { grid-column:span 4; }
+#ow-grid > [data-size="L"] { grid-column:span min(3,var(--ow-columns)); }
+#ow-grid > [data-size="W"] { grid-column:span var(--ow-columns); }
 /* The profile: S is 2 rows, so in the default layout it ends with the Bars card; L and M are 3 rows (M is below). */
 #ow-grid > .ow-profile[data-size] { grid-column:span 1; grid-row:span 2; }
 #ow-grid > .ow-profile[data-size="L"] { grid-row:span 3; }
@@ -15,17 +16,18 @@
    empty. The card fills its 3 rows (Battle Stats sits beside it), so nothing is left empty below it either: the room
    the photo leaves holds the profile details. They take only that room (a 0px basis adds no height to the rows) and
    show whole lines only: a line that does not fit wraps into a second column, which is clipped. The frame keeps its
-   minimum height for the initial shown without a photo; the cap only matters for an extreme shape. At 2 columns
-   every size is 3 rows and M looks like the others. */
-@media (min-width:1201px) {
-  #ow-grid > .ow-profile[data-size="M"] { grid-row:span 3; }
+   minimum height for the initial shown without a photo; the cap only matters for an extreme shape. */
+#ow-grid > .ow-profile[data-size="M"] { grid-row:span 3; }
+#ow-grid > .ow-profile[data-size="M"] .pm-profile-more { display:grid; margin:0; overflow:hidden; border:1px solid var(--stroke); border-radius:12px; background:var(--pm-soft); }
+#ow-grid > .ow-profile[data-size="M"] .pm-profile-more > div { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:30px; padding:0 11px; border-top:1px solid var(--stroke); font-size:12px; }
+#ow-grid > .ow-profile[data-size="M"] .pm-profile-more > div:first-child { border-top:0; }
+#ow-grid > .ow-profile[data-size="M"] .pm-profile-more dt { flex:none; color:var(--muted); font-size:10.5px; letter-spacing:.5px; text-transform:uppercase; }
+#ow-grid > .ow-profile[data-size="M"] .pm-profile-more dd { min-width:0; margin:0; overflow:hidden; color:var(--text); text-align:right; text-overflow:ellipsis; white-space:nowrap; }
+@container overview (min-width:980px) {
   #ow-grid > .ow-profile[data-size="M"] .pm-profile-frame { flex:none; }
   #ow-grid > .ow-profile[data-size="M"] .pm-profile:not(.is-missing) .pm-profile-photo { position:static; display:block; width:100%; height:auto; max-height:70vh; object-fit:cover; object-position:center top; }
-  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more { display:flex; flex:1 1 0px; flex-flow:column wrap; align-content:flex-start; min-height:0; margin:0; padding:0; overflow:hidden; border:1px solid var(--stroke); border-radius:12px; background:var(--pm-soft); }
-  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more > div { flex:1 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:30px; padding:0 11px; border-top:1px solid var(--stroke); font-size:12px; }
-  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more > div:first-child { border-top:0; }
-  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more dt { flex:none; color:var(--muted); font-size:10.5px; letter-spacing:.5px; text-transform:uppercase; }
-  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more dd { min-width:0; margin:0; overflow:hidden; color:var(--text); text-align:right; text-overflow:ellipsis; white-space:nowrap; }
+  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more { display:flex; flex:1 1 0px; flex-flow:column wrap; align-content:flex-start; min-height:0; }
+  #ow-grid > .ow-profile[data-size="M"] .pm-profile-more > div { flex:1 0 auto; width:100%; }
 }
 /* A widget that is not in the layout stays in the DOM (app.js renders into its IDs) but is not displayed.
    `hidden` on the company summary belongs to company mode and is never used for this. */
@@ -35,7 +37,7 @@
 /* Four columns make a timer a quarter of the row: a smaller ring, and a value that scales with the room beside it, so
    a multi-day countdown ("12d 05:12:56", 12 mono characters) stays on one line. 13.5cqi fits 12 characters of 0.6em
    with room to spare; only a far narrower card (edit mode with the add list open) wraps it at the space. */
-@media (min-width:1201px) {
+@container overview (min-width:600px) {
   #ow-grid:not(.ow-classic) > .timer-card[data-size="S"] { gap:14px; padding:16px; }
   #ow-grid:not(.ow-classic) > .timer-card[data-size="S"] :is(.ring-wrap,.ring) { width:64px; height:64px; }
   #ow-grid:not(.ow-classic) > .timer-card[data-size="S"] .timer-body { flex:1 1 0; container-type:inline-size; }
@@ -162,29 +164,29 @@ html[data-theme="light"] .ow-add-item:not(:disabled) { background:var(--bg-2); }
 .ow-add-none { font-size:12px; }
 
 @media (max-width:1200px) {
-  #ow-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  /* Two columns: every profile size is three rows, which fill the space beside the live strip (below), so no hole is
-     left before the Bars card. */
-  #ow-grid > .ow-profile[data-size] { grid-row:span 3; }
-  #ow-grid > :is([data-size="L"],[data-size="W"]) { grid-column:span 2; }
   #ow-grid.ow-classic > .ow-w:is([data-widget="drug"],[data-widget="edu"],[data-widget="day"]) { grid-column:span 6; }
 }
-/* Two columns: right beside a shown profile (after it or before it; the shown widgets are the grid's first children, in
-   layout order) the live strip is one column and three rows with its segments stacked, where the three cards were.
-   Anywhere else it keeps both columns with its segments side by side, so no column is left empty beside it. */
-@media (min-width:640px) and (max-width:1200px) {
-  #ow-grid > .ow-profile:not(.ow-off) + .ls-card[data-size], #ow-grid > .ls-card[data-size]:has(+ .ow-profile:not(.ow-off)) { grid-column:span 1; grid-row:span 3; }
+/* Keep the L timer strip beside an adjacent profile. The W strip always takes the whole row. */
+@container overview (600px <= width < 980px) {
+  #ow-grid { --ow-columns:3; --ow-profile-rows:2; }
+  #ow-grid:has(> .ow-profile:not(.ow-off):is([data-size="M"],[data-size="L"])) { --ow-profile-rows:3; }
+  #ow-grid > .ow-profile[data-size] { grid-row:span var(--ow-profile-rows); }
+  #ow-grid > :is(.ow-profile:not(.ow-off) + .ls-card[data-size="L"], .ls-card[data-size="L"]:has(+ .ow-profile:not(.ow-off))) { grid-column:span calc(var(--ow-columns) - 1); grid-row:span var(--ow-profile-rows); }
+}
+@container overview (600px <= width < 780px) {
+  #ow-grid { --ow-columns:2; --ow-profile-rows:3; }
+  #ow-grid:has(> .ow-profile:not(.ow-off)[data-size="L"]) { --ow-profile-rows:4; }
 }
 @media (max-width:900px) {
   #ow-grid.ow-classic > .ow-w:is([data-widget="bars"],[data-widget="battle"]) { grid-column:span 6; }
   /* The add list sits below the grid. */
   .ow-wrap { flex-direction:column; align-items:stretch; }
-  #ow-grid { flex:none; }
+  .ow-grid-frame { flex:none; }
   .ow-drawer { position:static; flex:none; width:auto; max-height:min(420px, 70vh); }
   .ow-drawer ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); }
 }
-@media (max-width:639px) {
-  #ow-grid { grid-template-columns:minmax(0,1fr); }
+@container overview (width < 600px) {
+  #ow-grid { --ow-columns:1; }
   #ow-grid > .ow-w[data-size] { grid-column:span 1; }
   #ow-grid > .ow-profile[data-size] { grid-row:auto; }
   /* One column: the drop mark goes above or below the widget. */
@@ -192,6 +194,8 @@ html[data-theme="light"] .ow-add-item:not(:disabled) { background:var(--bg-2); }
   #ow-grid > .ow-w.ow-drop-after { box-shadow:0 8px 0 -4px var(--ow-accent); }
   /* One column: the photo sits beside the name instead of filling a full-width strip. */
   .ow-profile .pm-profile { display:grid; grid-template-columns:96px minmax(0,1fr); grid-template-rows:auto 1fr; gap:8px 14px; min-height:0; }
+  .ow-profile[data-size="L"] .pm-profile { grid-template-columns:120px minmax(0,1fr); }
   .ow-profile .pm-profile-frame { grid-column:1; grid-row:1 / 3; flex:none; min-height:0; height:auto; aspect-ratio:3/4; }
   .ow-profile :is(.pm-profile-top,.pm-profile-meta) { grid-column:2; align-self:start; }
+  .ow-profile .pm-profile-more { grid-column:1 / -1; }
 }

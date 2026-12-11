@@ -95,6 +95,7 @@ function chromiumFetch() {
 const premiumClient = require('./premium-client').createPremiumClient(() => config.apiKey, {
   defaultServiceUrl: PKG.premiumServiceUrl || '',
   fallbackFetch: chromiumFetch(),
+  windowsFetch: require('./premium-windows-fetch').windowsPremiumFetch(),
   userAgent: `LRX-TornTracker/${PKG.version || '0'}`,
   onNetworkError: ({ path: route, detail }) => console.warn('[premium] service unreachable:', route, detail),
   getRemembered: () => config.premiumConnection || null,
@@ -3351,6 +3352,7 @@ function hubErrorText(code) {
     case 'PREMIUM_CONNECT_REQUIRED': case 'API_KEY_REQUIRED': return T('Faction Hub için önce Premium üyeliğini bağla.', 'Connect your Premium membership to use the Faction Hub.');
     case 'PREMIUM_SERVICE_NOT_CONFIGURED': case 'PREMIUM_SERVICE_URL_INVALID': return T('Bu sürümde Premium servisi ayarlı değil.', 'The Premium service is not configured in this version.');
     case 'PREMIUM_SERVICE_UNREACHABLE': return T('Premium servisine ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.', 'The Premium service could not be reached. Check your internet connection and try again.');
+    case 'PREMIUM_SERVICE_TLS': return T('Premium servisinin HTTPS sertifikası doğrulanamadı.', 'The Premium service’s HTTPS certificate could not be verified.');
     case 'PREMIUM_IDENTITY_CHANGED': return T('API key bu sırada değişti. Tekrar dene.', 'The API key changed in the meantime. Please try again.');
     case 'FACTION_ACCESS_DENIED': return T('Faction Hub yalnızca bu faction\'ın üyelerine açık.', 'The Faction Hub is only open to members of this faction.');
     case 'FACTION_OFFICER_REQUIRED': case 'ADMIN_REQUIRED': case 'FORBIDDEN': return T('Bu Faction Hub işlemi için yetkin yok.', 'You do not have permission for this Faction Hub action.');
@@ -3389,7 +3391,7 @@ async function handleApi(req, res, url) {
         if (action === 'connect' && req.method === 'POST') return send(res, 200, await premiumClient.connect(await readBody(req)));
         if (action === 'disconnect' && req.method === 'POST') { premiumClient.reset(); return send(res, 200, { ok: true }); }
         return send(res, 200, await premiumClient.proxy(action, req.method, req.method === 'POST' ? await readBody(req) : undefined));
-      } catch (error) { return send(res, error.status || 503, { error: error.code || 'PREMIUM_SERVICE_ERROR', code: error.code || 'PREMIUM_SERVICE_ERROR', ...(error.detail ? { detail: String(error.detail).slice(0, 80) } : {}) }); }
+      } catch (error) { return send(res, error.status || 503, { error: error.code || 'PREMIUM_SERVICE_ERROR', code: error.code || 'PREMIUM_SERVICE_ERROR', ...(error.detail ? { detail: String(error.detail).slice(0, 160) } : {}) }); }
     }
     if (p === '/api/ff-script-request' && req.method === 'POST') {
       const gone = new AbortController();

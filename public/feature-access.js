@@ -5,6 +5,7 @@
   let knownOwner = null, renewTimer = null; // knownOwner: the player this page last saw connected
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/feature-access.css'; document.head.append(css);
   const owner = () => snapshot?.account?.tornId || null;
+  const fresh = () => performance.now() < deadline;
   function can(id) { const d = catalog.byId[id]; return !!d && (d.tier === 'free' || performance.now() < deadline && snapshot?.account?.verified && snapshot?.featureAccess?.permissions?.[id] === true); }
   function clearAppearance() {
     const root = document.documentElement;
@@ -47,7 +48,7 @@
   function changed() {
     const a = snapshot?.featureAccess, sub = snapshot?.subscription;
     if (a && sub?.active && !sub.permanent && a.serverNow + (performance.now() - fetched) / 1000 >= sub.expiresAt) snapshot.subscription = { ...sub, active: false, status: 'expired', remainingDays: 0 };
-    const signature = JSON.stringify([owner(), !!snapshot?.featureAccess?.consent, catalog.premium.map((d) => can(d.id)), snapshot?.subscription?.status, snapshot?.featureAccess?.automations]);
+    const signature = JSON.stringify([owner(), fresh(), !!snapshot?.featureAccess?.consent, catalog.premium.map((d) => can(d.id)), snapshot?.subscription?.status, snapshot?.featureAccess?.automations]);
     if (signature !== lastSignature) {
       lastSignature = signature; paint(); window.dispatchEvent(new CustomEvent('lrx-feature-access-changed', { detail: snapshot }));
       const automations = snapshot?.featureAccess?.automations || [];
@@ -77,7 +78,13 @@
     if (pending && !manual) return pending;
     if (!force && !manual && snapshot && performance.now() - fetched < 15000) return snapshot;
     const stamp = generation;
-    const task = api('/api/premium/status' + (manual ? '?force=1' : '')).then((data) => stamp === generation ? accept(data) : null).catch((e) => { if (stamp === generation) { deadline = 0; changed(); } throw e; }).finally(() => { if (pending === task) pending = null; });
+    const isCurrent = () => pending === task && stamp === generation;
+    const task = api('/api/premium/status' + (manual ? '?force=1' : '')).then((data) => isCurrent() ? accept(data) : null).catch((e) => {
+      if (!isCurrent()) return null;
+      deadline = 0;
+      changed();
+      throw e;
+    }).finally(() => { if (pending === task) pending = null; });
     pending = task; return task;
   }
   // A rejected call drops cached access and refetches status at most once per 30 s. Without the limit,
@@ -126,7 +133,7 @@
   });
   window.addEventListener('lrx-premium-reset', () => { generation++; deadline = 0; snapshot = null; pending = null; fetched = 0; restoreOwner = null; knownOwner = null; clearTimeout(renewTimer); clearAppearance(); changed(); window.dispatchEvent(new Event('lrx-feature-identity-changed')); setTimeout(() => status(true).catch(() => {}), 0); });
   const previousLang = window.onLangChanged; window.onLangChanged = () => { previousLang?.(); paint(); };
-  window.PremiumAccess = { can, status, accept, call, applyAppearance, clearAppearance, snapshot: () => snapshot, repaint: paint, fresh: () => performance.now() < deadline };
+  window.PremiumAccess = { can, status, accept, call, applyAppearance, clearAppearance, snapshot: () => snapshot, repaint: paint, fresh };
   if (typeof FEATURE_HOOKS !== 'undefined') FEATURE_HOOKS.push(paint);
   paint(); setTimeout(() => status().catch(() => {}), 1800);
   // While the window is hidden the snapshot is not refreshed, so an expired 60 s deadline only means "stale":

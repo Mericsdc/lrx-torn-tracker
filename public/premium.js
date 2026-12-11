@@ -32,6 +32,7 @@
     const code = error.code || error.message;
     const text = ({
       PREMIUM_SERVICE_UNREACHABLE: tr('Üyelik servisine ulaşılamıyor. Biraz sonra yeniden deneyin.', 'Membership service is unreachable. Please try again shortly.'),
+      PREMIUM_SERVICE_TLS: tr('Üyelik servisinin HTTPS sertifikası doğrulanamadı. Bağlantı doğrulandığında tekrar deneyin.', 'The membership service’s HTTPS certificate could not be verified. Try again once the connection can be verified.'),
       SESSION_EXPIRED: tr('Üyelik bağlantısı otomatik yenileniyor.', 'Membership is reconnecting automatically.'),
       PREMIUM_CONNECT_REQUIRED: tr('Üyelik bağlantısı otomatik kuruluyor. Biraz sonra yenileyin.', 'Membership is connecting automatically. Refresh shortly.'),
       SETTINGS_CHANGED: tr('Ayarlar değişti. Yenileyip tekrar deneyin.', 'Settings changed. Refresh and try again.'),
@@ -45,7 +46,7 @@
       PREMIUM_IDENTITY_CHANGED: tr('Torn hesabı değişti. Premium ekranı yeniden yükleniyor.', 'The Torn account changed. Premium is reloading.'),
       TIMEOUT: tr('Üyelik servisi zamanında yanıt vermedi. Biraz sonra yeniden deneyin.', 'The membership service did not respond in time. Please try again shortly.'),
     })[code] || tr('İşlem tamamlanamadı: ', 'Action could not be completed: ') + code;
-    const detail = typeof error.detail === 'string' && /^[A-Za-z0-9_/]{2,80}$/.test(error.detail) ? error.detail : '';
+    const detail = typeof error.detail === 'string' && /^[A-Za-z0-9_/]{2,160}$/.test(error.detail) ? error.detail : '';
     return detail ? `${text} (${tr('ayrıntı', 'detail')}: ${detail})` : text;
   }
   // Unknown: configured but not connected (the service is unreachable or connecting, the session is renewing, or there

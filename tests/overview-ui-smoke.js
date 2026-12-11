@@ -587,11 +587,15 @@ const tileReady = (page, id) => until(page, (w) => !!document.querySelector(`#ow
   await waitForIds(page, DEFAULT_IDS);
 
   // widths; at 4 columns the multi-day education countdown stays on one line in the strip
-  for (const [width, columns] of [[1440, 4], [1366, 4], [1280, 4], [1100, 2], [760, 2], [640, 2], [600, 1]]) {
+  for (const [width, columns] of [[1440, 4], [1366, 4], [1280, 4], [1080, 3], [760, 2], [640, 2], [600, 1]]) {
     await page.setViewportSize({ width, height: 900 });
     const m = await overflow(page);
     assert.ok(m.scroll <= m.width, 'no sideways scroll at ' + width + ': ' + JSON.stringify(m));
-    assert.equal(await page.locator('#ow-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length), columns, 'columns at ' + width);
+    const tracks = await page.locator('#ow-grid').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { width: el.clientWidth, planned: css.getPropertyValue('--ow-columns').trim(), actual: css.gridTemplateColumns.split(' ').length };
+    });
+    assert.equal(tracks.actual, columns, 'columns at ' + width + ' ' + JSON.stringify(tracks));
     // the profile fills the rows beside it: Bars at 4 columns, the live strip at 2 columns (no hole beside it)
     if (columns > 1) {
       const besideId = columns === 4 ? 'bars' : 'timers';
@@ -620,7 +624,7 @@ const tileReady = (page, id) => until(page, (w) => !!document.querySelector(`#ow
 
   // two columns, the strip not right beside the profile (here without one): it spans both columns with its segments
   // side by side, so no column is left empty beside it. Right before the profile it is 1 x 3 beside it.
-  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.setViewportSize({ width: 760, height: 900 });
   await showSet(page, oneLayout(['timers', 'L'], ['bars', 'M'], ['chips', 'S'], ['battle', 'L']));
   await waitForIds(page, ['timers', 'bars', 'chips', 'battle']);
   const alone = await page.evaluate(() => {
@@ -634,6 +638,10 @@ const tileReady = (page, id) => until(page, (w) => !!document.querySelector(`#ow
   const first = await stripOf(page);
   assert.deepEqual([first.cols, first.rows], ['span 1', 'span 3'], 'right before the profile the strip is 1 x 3 ' + JSON.stringify(first));
   assert.ok(Math.abs(first.bottom - first.profile.bottom) <= 2 && Math.abs(first.top - first.profile.top) <= 2, 'beside the profile, ending with it ' + JSON.stringify(first));
+  await showSet(page, oneLayout(['profile', 'M'], ['timers', 'W']));
+  const fullWidthStrip = await stripOf(page);
+  assert.equal(fullWidthStrip.cols, 'span 2', 'the W strip still takes the whole row with a profile in the layout');
+  assert.equal(await detailsShown(), true, 'M still shows the profile details in a two-column grid');
   await page.evaluate(() => LRXOverview.commit(LRXOverviewLayout.defaultSet(), { save: false }));
   await waitForIds(page, DEFAULT_IDS);
 
@@ -701,6 +709,19 @@ const tileReady = (page, id) => until(page, (w) => !!document.querySelector(`#ow
   const sizeBtn = (id, size) => page.locator(`#ow-grid > [data-widget="${id}"] .ow-sizes [data-ow-size="${size}"]`);
   assert.deepEqual(await page.locator('#ow-grid > [data-widget="networth"] .ow-sizes button').allTextContents(), ['S', 'M']);
   assert.deepEqual(await page.locator('#ow-grid > [data-widget="travel"] .ow-sizes button').allTextContents(), ['S', 'M', 'L']);
+  await page.setViewportSize({ width: 1080, height: 900 });
+  const travelWidths = [];
+  for (const size of ['S', 'M', 'L']) {
+    await sizeBtn('travel', size).click();
+    assert.equal(await sizeBtn('travel', size).getAttribute('aria-pressed'), 'true');
+    travelWidths.push((await tileOf(page, 'travel').boundingBox()).width);
+  }
+  assert.ok(travelWidths[0] < travelWidths[1] && travelWidths[1] < travelWidths[2], 'S, M and L use separate widths when three columns fit');
+  await page.locator('#ow-add').click();
+  const travelWithDrawer = await tileOf(page, 'travel').evaluate((el) => [el.dataset.size, getComputedStyle(el).gridColumnStart]);
+  assert.deepEqual(travelWithDrawer, ['L', 'span 2'], 'the drawer fits beside the grid without resetting the selected size');
+  await page.locator('#ow-add').click();
+  await page.setViewportSize({ width: 1440, height: 1050 });
   await sizeBtn('travel', 'L').click();
   assert.equal(await tileOf(page, 'travel').getAttribute('data-size'), 'L');
   assert.equal(await sizeBtn('travel', 'L').getAttribute('aria-pressed'), 'true');

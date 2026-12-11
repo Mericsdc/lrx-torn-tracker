@@ -15,12 +15,15 @@ function networkDetail(error) {
   if (/^net::[A-Z0-9_]{2,60}$/.test(String(error.message || ''))) return String(error.message).slice(5);
   return 'NETWORK';
 }
-function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = '', fetchImpl = global.fetch, fallbackFetch = null, userAgent = 'LRX-TornTracker', onNetworkError = () => {}, getRemembered = () => null, setRemembered = () => {} } = {}) {
+const isCertificateError = (code) => /^(?:CERT_|ERR_CERT_|DEPTH_ZERO_SELF_SIGNED_CERT$|SELF_SIGNED_CERT_IN_CHAIN$|UNABLE_TO_VERIFY_LEAF_SIGNATURE$|UNABLE_TO_GET_ISSUER_CERT(?:_LOCALLY)?$|WINDOWS_CERT_VERIFY_FAILED$)/.test(code);
+const beforeSend = (code) => isCertificateError(code) || ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ERR_NAME_NOT_RESOLVED', 'ERR_CONNECTION_REFUSED'].includes(code);
+
+function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = '', fetchImpl = global.fetch, fallbackFetch = null, windowsFetch = null, userAgent = 'LRX-TornTracker', onNetworkError = () => {}, getRemembered = () => null, setRemembered = () => {} } = {}) {
   const configured = env.TORN_PREMIUM_SERVICE_URL ?? defaultServiceUrl;
   const test = env.TORN_PREMIUM_TEST_MODE === '1';
   let base = null, invalid = false, session = null, generation = 0;
   let identityRevision = 0;
-  let reconnecting = null, retryAt = 0, lastAttemptAt = 0, preferFallback = false, connectionError = null, publicInfo = null;
+  let reconnecting = null, retryAt = 0, lastAttemptAt = 0, preferredFetch = fetchImpl, connectionError = null, publicInfo = null;
   if (configured) {
     try {
       base = serviceUrl(configured, { allowLoopbackHttp: test });
@@ -31,36 +34,33 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
     if (!base) throw bridgeError(invalid ? 'PREMIUM_SERVICE_URL_INVALID' : 'PREMIUM_SERVICE_NOT_CONFIGURED');
     let response;
     const statusRead = path === '/v1/info' || path === '/v1/me';
-    const hasFallback = typeof fallbackFetch === 'function';
-    const usingFallbackFirst = hasFallback && preferFallback;
-    const primary = usingFallbackFirst ? fallbackFetch : fetchImpl;
-    const secondary = hasFallback ? (usingFallbackFirst ? fetchImpl : fallbackFetch) : null;
     const target = new URL(path.replace(/^\//, ''), base);
+    const transports = [...new Set([preferredFetch, fetchImpl, fallbackFetch, windowsFetch])].filter((fetch) => typeof fetch === 'function');
     const init = (timeoutMs) => ({ method, redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
       headers: { 'User-Agent': userAgent, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
       ...(body ? { body: JSON.stringify(body) } : {}) });
     const fullTimeout = statusRead ? 15_000 : 25_000;
-    const firstTimeout = statusRead && secondary && !usingFallbackFirst ? 6_000 : fullTimeout;
-    try { response = await primary(target, init(firstTimeout)); }
-    catch (first) {
-      const firstDetail = networkDetail(first);
-      // Node's fetch ignores the Windows proxy, certificate store (antivirus HTTPS scanning) and secure DNS settings.
-      // Inside Electron the same request is retried once through Chromium's network stack, and once that succeeds it
-      // becomes the preferred transport so subsequent POST/GET calls do not stall on a broken Node transport.
-      if (secondary && (method === 'GET' || firstDetail !== 'TIMEOUT')) {
-        try {
-          response = await secondary(target, init(fullTimeout));
-          preferFallback = !usingFallbackFirst;
-        } catch (second) {
-          const secondDetail = networkDetail(second);
-          const detail = usingFallbackFirst ? secondDetail + '/' + firstDetail : firstDetail + '/' + secondDetail;
-          try { onNetworkError({ path, detail }); } catch {}
-          throw bridgeError('PREMIUM_SERVICE_UNREACHABLE', 503, detail);
-        }
-      } else {
-        try { onNetworkError({ path, detail: firstDetail }); } catch {}
-        throw bridgeError('PREMIUM_SERVICE_UNREACHABLE', 503, firstDetail);
+    const details = [];
+    for (const fetch of transports) {
+      if (fetch === windowsFetch && (target.protocol !== 'https:' || (fetch !== preferredFetch && !details.some(isCertificateError)))) continue;
+      const quickProbe = statusRead && fetch === fetchImpl && !details.length && typeof fallbackFetch === 'function';
+      try {
+        response = await fetch(target, init(quickProbe ? 6_000 : fullTimeout));
+        preferredFetch = fetch;
+        break;
+      } catch (error) {
+        if (error.code === 'PREMIUM_RESPONSE_LIMIT') throw bridgeError(error.code);
+        const detail = networkDetail(error);
+        details.push(detail);
+        // A connection refusal before sending is safe to retry. A failed write after sending may have succeeded.
+        if (detail === 'REDIRECT' || (method !== 'GET' && !beforeSend(detail))) break;
       }
+    }
+    if (!response) {
+      const detail = details.join('/');
+      try { onNetworkError({ path, detail }); } catch {}
+      const code = details.some(isCertificateError) ? 'PREMIUM_SERVICE_TLS' : 'PREMIUM_SERVICE_UNREACHABLE';
+      throw bridgeError(code, 503, detail);
     }
     const reader = response.body?.getReader();
     let text = '', size = 0;
@@ -136,7 +136,7 @@ function createPremiumClient(getKey, { env = process.env, defaultServiceUrl = ''
     lastAttemptAt = Date.now();
     const pending = authenticate().catch((error) => {
       if (stamp === generation) {
-        retryAt = Date.now() + (error.code === 'PREMIUM_SERVICE_UNREACHABLE' ? 8_000 : 60_000);
+        retryAt = Date.now() + (['PREMIUM_SERVICE_UNREACHABLE', 'PREMIUM_SERVICE_TLS'].includes(error.code) ? 8_000 : 60_000);
         connectionError = error;
       }
       throw error;
