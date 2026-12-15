@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LRX Torn Tracker</title>
-  <meta name="description" content="A free Windows companion for Torn City: timers, war targets, travel profit and display-only Torn helpers, powered by your own Limited API key.">
+  <title>LRX Torn Tracker v1.6.30</title>
+  <meta name="description" content="A Windows companion for Torn City with customizable widgets, war and faction intel, a 24-hour departure planner and Torn helpers. Saves your Limited Access API key with Windows DPAPI encryption.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#040405">
-  <meta property="og:title" content="LRX Torn Tracker">
-  <meta property="og:description" content="Your Torn day on one screen. Free for Windows.">
-  <meta property="og:image" content="https://lrxe8.com/assets/LRXe8-tt-login-1600.webp">
+  <meta property="og:title" content="LRX Torn Tracker v1.6.30">
+  <meta property="og:description" content="A Windows companion for Torn City with customizable widgets, war and faction intel, a 24-hour departure planner and Torn helpers. Saves your Limited Access API key with Windows DPAPI encryption.">
+  <meta property="og:image" content="https://lrxe8.com/assets/LRXe8-tt-overview-1600.webp?v=1.6.30">
   <link rel="icon" type="image/png" href="/assets/LRXe8-tt-logo-64.png">
   <link rel="preload" href="/assets/LRXe8-tt-logo.png" as="image">
-  <link rel="stylesheet" href="/assets/LRXe8-tt.css">
+  <link rel="stylesheet" href="/assets/LRXe8-tt.css?v=1.6.30">
   <script src="/assets/LRXe8-tt-boot.js"></script>
   <script src="/assets/LRXe8-tt-shape-waves.js" defer></script>
   <script src="/assets/LRXe8-tt-carousel.js" defer></script>
   <script src="/assets/LRXe8-tt-newyear.js" defer></script>
-  <script src="/assets/LRXe8-tt.js" defer></script>
+  <script src="/assets/LRXe8-tt.js?v=1.6.30" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -57,10 +57,17 @@
         <p class="kicker"><b>LRX</b> <span>Torn Tracker</span></p>
         <div class="rule" aria-hidden="true"></div>
         <h1 id="hero-title" data-i18n="heroTitle">Your Torn day, on one screen.</h1>
-        <p class="hero-sub" data-i18n-html="heroSub">Timers, war targets, travel profit and Torn itself in one Windows app. It runs on <b>your own Limited Access API key</b>, and it stays on your PC.</p>
-        <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
+        <p class="hero-sub" data-i18n-html="heroSub">Customizable widgets, war and faction intel, travel planning and Torn in tabs. Your <b>Limited Access API key</b> is encrypted on your Windows PC.</p>
+        <div class="hero-actions">
+          <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/download/v1.6.30/LRX-Torn-Tracker-Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
+          <button type="button" class="btn-soon" disabled aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.7 12.6c0-2 1.6-3 1.7-3.1-1-1.5-2.6-1.7-3.1-1.7-1.3-.2-2.6.8-3.3.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.7-.4 6.6 1.1 8.8.7 1 1.5 2.2 2.6 2.2 1.1 0 1.5-.7 2.9-.7s1.8.7 3 .7c1.2 0 2-1 2.7-2 .8-1.2 1.1-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.8ZM16.4 6.4c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.4-.6.6-1 1.7-.9 2.7 1 0 2-.5 2.6-1.2Z" transform="translate(-2 -1)"/></svg>
+            <span data-i18n="downloadMac">Download for macOS</span>
+            <span class="soon-tag" data-i18n="comingSoon">Coming soon</span>
+          </button>
+        </div>
         <ul class="facts" aria-label="Facts">
-          <li data-i18n="factFree">Free</li><li>Windows 10/11</li><li><span class="mono">v1.6.29</span></li><li data-i18n="factEnTr">English · Türkçe</li>
+          <li data-i18n="factFree">Free</li><li>Windows 10/11</li><li><span class="mono">v1.6.30</span></li><li data-i18n="factEnTr">English · Türkçe</li>
         </ul>
       </div>
       <a class="dev-chip" href="https://www.torn.com/profiles.php?XID=4037017" rel="noopener"><span>Ezlira <span class="mono">[4037017]</span></span><small data-i18n="development">Development</small></a>
@@ -74,16 +81,17 @@
       </div>
       <div class="shot-tabs" role="tablist" aria-label="App screens">
         <button type="button" role="tab" id="tab-overview" aria-controls="shot-panel" aria-selected="true" data-shot="overview" data-i18n="shotOverview">Overview</button>
-        <button type="button" role="tab" id="tab-war" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="war" data-i18n="shotWar">War targets</button>
-        <button type="button" role="tab" id="tab-travel" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="travel" data-i18n="shotTravel">Travel profit</button>
+        <button type="button" role="tab" id="tab-war" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="war" data-i18n="shotWar">War &amp; faction</button>
+        <button type="button" role="tab" id="tab-travel" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="travel" data-i18n="shotTravel">Departure dial</button>
+        <button type="button" role="tab" id="tab-countries" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="countries" data-i18n="shotCountries">Country cards</button>
         <button type="button" role="tab" id="tab-settings" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="settings" data-i18n="shotSettings">Torn helpers</button>
         <button type="button" role="tab" id="tab-login" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-shot="login" data-i18n="shotLogin">Sign-in</button>
       </div>
       <figure class="shot" id="shot-panel" role="tabpanel" aria-labelledby="tab-overview">
         <div class="shot-frame">
-          <img id="shot-img" src="/assets/LRXe8-tt-overview-1600.webp" srcset="/assets/LRXe8-tt-overview-960.webp 960w, /assets/LRXe8-tt-overview-1600.webp 1600w" sizes="(max-width: 1240px) 94vw, 1180px" width="1600" height="1000" alt="Overview screen: drug, education and day-reset timers, bars and battle stats">
+          <img id="shot-img" src="/assets/LRXe8-tt-overview-1600.webp?v=1.6.30" srcset="/assets/LRXe8-tt-overview-960.webp?v=1.6.30 960w, /assets/LRXe8-tt-overview-1600.webp?v=1.6.30 1600w" sizes="(max-width: 1240px) 94vw, 1180px" width="1600" height="1000" alt="Overview with a collapsed sidebar, widget editing and the Add widget catalog">
         </div>
-        <figcaption id="shot-cap" data-i18n="capOverview">Drug, booster and education cooldowns, bars and the 18:00 TCT reset, next to your battle stats with and without the Xanax penalty.</figcaption>
+        <figcaption id="shot-cap" data-i18n="capOverview">Customize the Overview widget grid with the sidebar collapsed and the searchable widget catalog open. Recovery and full-bar timers are shown alongside your other countdowns.</figcaption>
       </figure>
     </section>
 
@@ -93,14 +101,14 @@
         <h2 id="features-title" data-i18n="featTitle">Less busywork. More Torn.</h2>
       </div>
       <div class="grid">
-        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><h3 data-i18n="f1t">Timers that matter</h3><p data-i18n="f1d">Drug, booster, medical and education cooldowns, bars and the day reset in Torn City Time.</p></article>
-        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><h3 data-i18n="f2t">Pick fair fights</h3><p data-i18n="f2d">FFScouter estimates, fair-fight points, hospital timers and your own target groups for any faction.</p></article>
-        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 13.5 21 6l-4.5 13-4-5.5-6 2.5z"/><path d="m12.5 13.5 8.5-7.5"/></svg></span><h3 data-i18n="f3t">Fly for profit</h3><p data-i18n="f3d">Profit per hour for every country, stock on arrival and restock times, with departure alerts.</p></article>
-        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span><h3 data-i18n="f4t">Torn in tabs</h3><p data-i18n="f4d">Torn opens in built-in tabs. TornTools, FF Scouter and TornW3B are there as optional add-ons.</p></article>
-        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><h3 data-i18n="f5t">Helpers that only show</h3><p data-i18n="f5d">War and hospital timers, crime hints and price warnings appear on the Torn page you are viewing.</p></article>
-        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3 data-i18n="f6t">And the rest</h3><p data-i18n="f6d">Crime Hub, merit planner, networth history, gym and level guides, faction reports.</p></article>
+        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span><h3 data-i18n="f1t">Customizable Overview</h3><p data-i18n="f1d">Add, remove and rearrange widgets. See energy and nerve recovery and full-bar countdowns alongside drug, booster, medical, education and daily reset timers.</p></article>
+        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><h3 data-i18n="f2t">War &amp; Faction Intel</h3><p data-i18n="f2d">Plan payouts with Ranked War Payout Planner, compare Fair Fight targets, follow faction flights with Faction Travel Radar and review individual member charts.</p></article>
+        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 13.5 21 6l-4.5 13-4-5.5-6 2.5z"/><path d="m12.5 13.5 8.5-7.5"/></svg></span><h3 data-i18n="f3t">Travel &amp; Departure Planning</h3><p data-i18n="f3d">Compare profit and restocks on flag-backed country cards. Check 48-hour stock and price history, then plan flights with the 24-hour Departure Planner and TCT dial.</p></article>
+        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span><h3 data-i18n="f4t">Torn in tabs</h3><p data-i18n="f4d">Collapse the sidebar to give built-in Torn tabs more room. Optional tools include TornTools, FF Scouter V2, TornW3B, OpenMarket, OC min CPR and Torn Auction Finder.</p></article>
+        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><h3 data-i18n="f5t">Display-only helpers</h3><p data-i18n="f5d">Get Bazaar price suggestions at 1%, 5% or 10% below competing listings, see profile working stats, filter Auction Finder results and optionally highlight chat keywords. You confirm actions in Torn.</p></article>
+        <article class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3 data-i18n="f6t">Finance &amp; More</h3><p data-i18n="f6d">Review finances and holdings, set Stock Market price alerts, and open Company Director, Trade Manager or Inventory. Use the Command Palette (Ctrl+K) to reach Crime Hub, Merits and guides.</p></article>
       </div>
-      <p class="premium-note" data-i18n-html="premiumNote"><b>Premium is optional.</b> It adds advanced workspaces, paid with in-game Xanax. Everything above stays free.</p>
+      <p class="premium-note" data-i18n-html="premiumNote"><b>Premium is optional.</b> It adds advanced workspaces and layout options, paid with in-game Xanax.</p>
     </section>
 
     <section class="rules wrap" id="rules" aria-labelledby="rules-title">
@@ -110,9 +118,9 @@
           <h2 id="rules-title" data-i18n="rulesTitle">Plays by the rules. You press every button.</h2>
         </div>
         <ol class="rule-list">
-          <li><span class="num mono">01</span><div><h3 data-i18n="r1t">Your key stays on your PC</h3><p data-i18n="r1d">A Limited Access key, saved locally. It is used with the Torn API and FFScouter. With the Premium connection on (default), it is also sent to lrxe8.com to verify your Torn ID and is not stored there.</p></div></li>
+          <li><span class="num mono">01</span><div><h3 data-i18n="r1t">Your saved key is encrypted</h3><p data-i18n="r1d">The Windows app encrypts your Limited Access API key locally with Windows DPAPI. The key is used with the Torn API and FFScouter. With the Premium connection on (default), it is also sent to lrxe8.com to verify your Torn ID and is not stored there.</p></div></li>
           <li><span class="num mono">02</span><div><h3 data-i18n="r2t">Display only</h3><p data-i18n="r2d">Helpers never click, attack, buy or send anything for you. They only add information to the page.</p></div></li>
-          <li><span class="num mono">03</span><div><h3 data-i18n="r3t">Only the tab you look at</h3><p data-i18n="r3d">Helpers run on the focused Torn tab and make no extra requests to Torn's pages.</p></div></li>
+          <li><span class="num mono">03</span><div><h3 data-i18n="r3t">Only the tab you look at</h3><p data-i18n="r3d">Helpers display information in the active Torn tab. Some use their documented APIs or data sources.</p></div></li>
           <li><span class="num mono">04</span><div><h3 data-i18n="r4t">A switch for everything</h3><p data-i18n="r4d">Every helper, add-on and connection can be turned off in Settings.</p></div></li>
         </ol>
       </div>
@@ -136,9 +144,12 @@
           <li data-id="1844049" data-role-en="FF Scouter" data-role-tr="FF Scouter"><a href="https://www.torn.com/profiles.php?XID=1844049" rel="noopener"><span class="pic" data-initials="GL"><img src="/assets/LRXe8-tt-credit-1844049.webp" alt="" width="320" height="440" loading="lazy"></span><b>Glasnost</b> <span class="mono">[1844049]</span><small>FF Scouter</small></a></li>
           <li data-id="1853324" data-role-en="TornW3B · weav3r.dev" data-role-tr="TornW3B · weav3r.dev"><a href="https://www.torn.com/profiles.php?XID=1853324" rel="noopener"><span class="pic" data-initials="W3"><img src="/assets/LRXe8-tt-credit-1853324.webp" alt="" width="320" height="440" loading="lazy"></span><b>Weav3r</b> <span class="mono">[1853324]</span><small>TornW3B · weav3r.dev</small></a></li>
           <li data-id="2114440" data-role-en="TornTools" data-role-tr="TornTools"><a href="https://www.torn.com/profiles.php?XID=2114440" rel="noopener"><span class="pic" data-initials="DK"><img src="/assets/LRXe8-tt-credit-2114440.webp" alt="" width="320" height="440" loading="lazy"></span><b>DeKleineKobini</b> <span class="mono">[2114440]</span><small>TornTools</small></a></li>
-          <li data-id="3354782" data-role-en="FF Scouter V2" data-role-tr="FF Scouter V2"><a href="https://www.torn.com/profiles.php?XID=3354782" rel="noopener"><span class="pic" data-initials="XE"><img src="/assets/LRXe8-tt-credit-3354782.webp" alt="" width="320" height="440" loading="lazy"></span><b>xentac</b> <span class="mono">[3354782]</span><small>FF Scouter V2</small></a></li>
+          <li data-id="3354782" data-role-en="FF Scouter V2 · OC min CPR" data-role-tr="FF Scouter V2 · OC min CPR"><a href="https://www.torn.com/profiles.php?XID=3354782" rel="noopener"><span class="pic" data-initials="XE"><img src="/assets/LRXe8-tt-credit-3354782.webp" alt="" width="320" height="440" loading="lazy"></span><b>xentac</b> <span class="mono">[3354782]</span><small>FF Scouter V2 · OC min CPR</small></a></li>
           <li data-id="2402357" data-role-en="FF Scouter V2" data-role-tr="FF Scouter V2"><a href="https://www.torn.com/profiles.php?XID=2402357" rel="noopener"><span class="pic" data-initials="MA"><img src="/assets/LRXe8-tt-credit-2402357.webp" alt="" width="320" height="440" loading="lazy"></span><b>mavri</b> <span class="mono">[2402357]</span><small>FF Scouter V2</small></a></li>
           <li data-id="2670953" data-role-en="FF Scouter V2" data-role-tr="FF Scouter V2"><a href="https://www.torn.com/profiles.php?XID=2670953" rel="noopener"><span class="pic" data-initials="RD"><img src="/assets/LRXe8-tt-credit-2670953.webp" alt="" width="320" height="440" loading="lazy"></span><b>rDacted</b> <span class="mono">[2670953]</span><small>FF Scouter V2</small></a></li>
+          <li data-id="3945658" data-role-en="Torn Auction Finder" data-role-tr="Torn Auction Finder"><a href="https://www.torn.com/profiles.php?XID=3945658" rel="noopener"><span class="pic" data-initials="WV"></span><b>WinterValor</b> <span class="mono">[3945658]</span><small>Torn Auction Finder</small></a></li>
+          <li data-id="3362751" data-role-en="Torn OC min CPR" data-role-tr="Torn OC min CPR"><a href="https://www.torn.com/profiles.php?XID=3362751" rel="noopener"><span class="pic" data-initials="UN"></span><b>underko</b> <span class="mono">[3362751]</span><small>Torn OC min CPR</small></a></li>
+          <li data-id="3637232" data-role-en="Bazaar &amp; Profile Ideas" data-role-tr="Bazaar ve Profil Fikirleri"><a href="https://www.torn.com/profiles.php?XID=3637232" rel="noopener"><span class="pic" data-initials="SW"></span><b>swervelord</b> <span class="mono">[3637232]</span><small>Bazaar &amp; Profile Ideas</small></a></li>
           <li data-id="4037017" data-role-en="LRX Torn Tracker" data-role-tr="LRX Torn Tracker"><a href="https://www.torn.com/profiles.php?XID=4037017" rel="noopener"><span class="pic" data-initials="EZ"><img src="/assets/LRXe8-tt-credit-4037017.webp" alt="" width="320" height="440" loading="lazy"></span><b>Ezlira</b> <span class="mono">[4037017]</span><small>LRX Torn Tracker</small></a></li>
         </ul>
       </div>
@@ -153,10 +164,79 @@
       </div>
       <div class="rel-list">
         <details class="rel" open>
-          <summary><span class="rel-v mono">v1.6.29</span><span class="rel-t" data-i18n="rel29t">Windows Setup installer &amp; resilient Membership connection</span><time class="rel-d mono" datetime="2026-12-08">2026-12-08</time><span class="rel-latest" data-i18n="relLatest">Latest</span></summary>
+          <summary><span class="rel-v mono">v1.6.30</span><span class="rel-t" data-i18n="rel30t">Membership and Overview widgets</span><time class="rel-d mono" datetime="2026-12-11">2026-12-11</time><span class="rel-latest" data-i18n="relLatest">Latest</span></summary>
+          <ul data-i18n-html="rel30">
+            <li><b>Membership and Premium.</b> If the app encounters an HTTPS certificate error, it can retry through Windows certificate validation. The Membership screen reports certificate errors directly. An older request can no longer override a successful refresh.</li>
+            <li><b>Overview widgets.</b> The widget grid adjusts to the space available with the sidebar and add-widget panel open. S, M, and L have separate widths when three columns fit. The medium profile still shows its details on narrow layouts, and the wide timer strip fills the row.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.29</span><span class="rel-t" data-i18n="rel29t">Windows Setup and Membership connectivity</span><time class="rel-d mono" datetime="2026-12-08">2026-12-08</time></summary>
           <ul data-i18n-html="rel29">
-            <li>Replaced portable ZIP archives with a single per-user <b>LRX-Torn-Tracker-Setup.exe</b> installer (no administrator prompt, Start Menu &amp; Desktop shortcuts, optional data retention on uninstall) and a dedicated background update channel.</li>
-            <li>Fixed <b>Membership service unreachable</b> errors on networks with broken IPv6, system proxies, custom DNS-over-HTTPS or antivirus HTTPS inspection by preferring IPv4 and automatically failing over to Chromium's Windows network stack.</li>
+            <li><b>Windows Setup installer (<code>LRX-Torn-Tracker-Setup.exe</code>):</b> Replaced the portable ZIP archives with a single per-user Windows Setup <code>.exe</code> installer (English and Turkish). Installs to <code>%LOCALAPPDATA%\Programs\LRX Torn Tracker</code> with no administrator prompt, creates Start Menu and optional Desktop shortcuts, registers in Windows Apps &amp; Features, closes a running copy cleanly before upgrading, and preserves your <code>data</code> folder (encrypted API keys, settings and history) unless you tick <em>"Also delete my settings, API key and history"</em> during uninstall.</li>
+            <li><b>Dedicated in-app update channel:</b> In-app updates now pull from a background <code>updates</code> channel so future Latest releases list only <code>LRX-Torn-Tracker-Setup.exe</code> (<code>v1.6.29</code> includes the updater manifest and app package one last time so existing <code>v1.6.28</code> and earlier installs update automatically).</li>
+            <li><b>Resilient Membership connection:</b> Fixed <em>"Membership status unavailable / Membership service is unreachable"</em> on Windows networks with broken IPv6 routing, system proxies, custom DNS-over-HTTPS or antivirus HTTPS inspection by preferring IPv4 in Node DNS resolution, automatically failing over to Chromium's Windows network stack inside Electron, making manual <b>Try again / Refresh</b> retry immediately, and logging key-free diagnostic codes to <code>startup.log</code>.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.28</span><span class="rel-t" data-i18n="rel28t">Torn Auction Finder and Windows icon</span><time class="rel-d mono" datetime="2026-12-01">2026-12-01</time></summary>
+          <ul data-i18n-html="rel28">
+            <li>Added <b>Torn Auction Finder 1.1.0</b> by WinterValor [3945658] to Auction House. Filter active listings by item, category, seller, bonuses, stats or bid, sort results and open the matching auction page. The panel uses the Torn API key saved in Torn Tracker. Bids are placed by the player.</li>
+            <li>Fixed the Windows executable icon. The Windows ZIP includes the corrected TornTracker.exe. To restore the icon on an existing installation, close Torn Tracker and replace its executable with the one from the ZIP.</li>
+            <li>Includes the recent Items equipment display fix, TornTools permissions fix and the Torn OC min CPR helper for Recruiting and Planning.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.27</span><span class="rel-t" data-i18n="rel27t">Items equipment display</span><time class="rel-d mono" datetime="2026-12-01">2026-12-01</time></summary>
+          <ul data-i18n-html="rel27">
+            <li>Torn's Items page keeps the session token it supplies to its own inventory and equipment requests. This prevents the session guard from replacing a valid token with a stale cookie value and leaving equipment slots blank.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.26</span><span class="rel-t" data-i18n="rel26t">OC min CPR and TornTools fixes</span><time class="rel-d mono" datetime="2026-12-01">2026-12-01</time></summary>
+          <ul data-i18n-html="rel26">
+            <li>Torn OC min CPR shows each slot's minimum checkpoint pass rate in the Recruiting and Planning tabs. If faction thresholds are unavailable, the bundled thresholds stay visible. A temporary connection failure can recover while the page is open.</li>
+            <li>Fixed the TornTools permission error for its declared external services. Existing installs can update the compatibility layer offline, including when Windows has locked files from the previous copy.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.25</span><span class="rel-t" data-i18n="rel25t">Countdowns after a first connection failure</span><time class="rel-d mono" datetime="2026-11-24">2026-11-24</time></summary>
+          <ul data-i18n-html="rel25">
+            <li>Overview leaves unavailable countdown values blank during a first connection failure. Changing language keeps the retry action visible and does not bring back the loading placeholder.</li>
+            <li>Includes the responsive sidebar and the Torn and Premium connection recovery changes from 1.6.24.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.24</span><span class="rel-t" data-i18n="rel24t">Responsive sidebar and data refresh</span><time class="rel-d mono" datetime="2026-11-24">2026-11-24</time></summary>
+          <ul data-i18n-html="rel24">
+            <li>The sidebar adapts to window width and height. Visible scrollbars are hidden. Scroll and keyboard navigation still reach every menu item.</li>
+            <li>Overview displays player data as soon as it arrives. It loads education names in the background and merges overlapping refreshes. After a timeout it keeps the last available data or shows a retry action.</li>
+            <li>Premium keeps membership details visible during refreshes. A failed first connection shows a retry action. Service availability checks stop waiting sooner and avoid repeating a failed request immediately.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.23</span><span class="rel-t" data-i18n="rel23t">Collapsible sidebar and widget catalog</span><time class="rel-d mono" datetime="2026-11-24">2026-11-24</time></summary>
+          <ul data-i18n-html="rel23">
+            <li>The left navigation collapses to an icon rail on desktop. The app remembers the setting and respects reduced-motion preferences. On narrow screens, the toggle hides or reveals the navigation row.</li>
+            <li>Search the Overview widget catalog and filter by access. Free layouts can add Wallet and vault, Open trades, Active gym, Drug inventory, and Equipped gear.</li>
+            <li>Premium now shows membership status, tools, payment history, and privacy controls in a more compact workspace. Choose a duration to preview the cost and expiry. Transfer instructions appear when a connected live service can process them.</li>
+            <li>Premium discards late account responses after a Torn account switch and reports the actual outcome of Faction Hub erasure requests. Hiding promotional cards retains the widget access included in your membership.</li>
+            <li>Bazaar offers per-item price suggestions 1%, 5%, or 10% below the cheapest competing listing on Manage and Add items. You confirm the price in Torn.</li>
+          </ul>
+        </details>
+        <details class="rel">
+          <summary><span class="rel-v mono">v1.6.22</span><span class="rel-t" data-i18n="rel22t">Company, trade and Overview tools</span><time class="rel-d mono" datetime="2026-11-24">2026-11-24</time></summary>
+          <ul data-i18n-html="rel22">
+            <li><b>Company Director.</b> See products with less than 1.5 days of stock, the change between the last two daily revenue records, effectiveness thresholds, and the latest employee training entries found in company news. Compare weekly income with companies of the same type and star rating.</li>
+            <li><b>Bazaar &amp; Market.</b> Look up an item by ID to see the first 20 official Item Market listings, their prices, quantities, and variants. Enter a purchase or bazaar price, a sale price, and a fee to estimate net proceeds and profit.</li>
+            <li><b>Trade Manager.</b> Read open and completed trades, look up a trade by ID, and copy a receipt. The cash preview supports dollars, percentages, and k/m/b amounts, with a minimum wallet reserve.</li>
+            <li><b>Faction Intelligence.</b> See your personal faction cash and points in Tools and in the Faction Balance widget for eligible Overview layouts. The Chain view shows the next achievable bonus and remaining hits.</li>
+            <li><b>Gym &amp; Training.</b> See your active gym and the best available gym for Strength, Defense, Speed, and Dexterity. The comparison shows each modifier and includes ties.</li>
+            <li><b>Command Palette.</b> Press Ctrl+K or Alt+K in Tracker to search its views and Torn destinations. Use the arrows to choose a result, Enter to open it, Esc to close, or start with <code>=</code> to calculate.</li>
+            <li><b>Inventory.</b> Pick from 25 Torn item categories and browse pages of up to 20 entries. See quantities, equipped and faction-owned markers, and a shortcut to the Torn inventory.</li>
+            <li><b>Live Status &amp; Timers.</b> Energy and nerve show their next recovery and full-bar countdowns while below maximum. The bar value updates when the API confirms it. Overview also shows drug, education, daily reset, booster and medical cooldowns, and landing time during travel.</li>
+            <li><b>Chat.</b> Copy a multiline draft from Tools. The optional Torn chat highlighter marks keyword matches in the chat you are viewing. It clears the highlights when the window loses focus, the tab changes, or the feature is turned off. Highlighting is off by default.</li>
+            <li><b>Weapons &amp; Vault.</b> See equipped gear, rarity and bonuses where available, plus your personal vault and wallet balances. Cash and market calculators are previews. Trade confirmation, item use, equipment changes, transfers and chat sending remain manual actions in Torn.</li>
           </ul>
         </details>
         <details class="rel">
@@ -292,16 +372,21 @@
             <li data-i18n-html="s3">Paste your own <b>Limited Access</b> API key.</li>
           </ol>
           <div class="dl-actions">
-            <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/latest/download/LRX-Torn-Tracker-Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
+            <a class="btn-silver" href="https://github.com/Mericsdc/lrx-torn-tracker/releases/download/v1.6.30/LRX-Torn-Tracker-Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-i18n="download">Download for Windows</span></a>
+            <button type="button" class="btn-soon" disabled aria-disabled="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.7 12.6c0-2 1.6-3 1.7-3.1-1-1.5-2.6-1.7-3.1-1.7-1.3-.2-2.6.8-3.3.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.8.8-3.6 2.1-1.5 2.7-.4 6.6 1.1 8.8.7 1 1.5 2.2 2.6 2.2 1.1 0 1.5-.7 2.9-.7s1.8.7 3 .7c1.2 0 2-1 2.7-2 .8-1.2 1.1-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.8ZM16.4 6.4c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.4-.6.6-1 1.7-.9 2.7 1 0 2-.5 2.6-1.2Z" transform="translate(-2 -1)"/></svg>
+              <span data-i18n="downloadMac">Download for macOS</span>
+              <span class="soon-tag" data-i18n="comingSoon">Coming soon</span>
+            </button>
             <a class="gold-link" href="#releases"><span data-i18n="notes">Release notes</span> →</a>
           </div>
-          <p class="small" data-i18n="dlSmall">Windows 10/11 Setup (.exe). Updates install from inside the app. A Mac version is in development.</p>
+          <p class="small" data-i18n="dlSmall">Windows 10/11 Setup (.exe). Updates install from inside the app. The macOS version is coming soon.</p>
         </div>
         <div class="faq">
           <details><summary data-i18n="q1">Is it free?</summary><p data-i18n="a1">Yes. All current tools and Torn API data access are free. Premium is optional and paid with in-game Xanax.</p></details>
           <details><summary data-i18n="q2">Which API key do I need?</summary><p data-i18n="a2">A Limited Access key you create in Torn's preferences. The app links you there on the sign-in screen.</p></details>
           <details><summary data-i18n="q3">Is it allowed in Torn?</summary><p data-i18n="a3">It uses the official API with your own key, and its helpers only display information. It is an independent project, not an official Torn product.</p></details>
-          <details><summary data-i18n="q4">Can I use it on Mac?</summary><p data-i18n="a4">Not yet. The Mac version is in development; only the Windows build can be downloaded.</p></details>
+          <details><summary data-i18n="q4">Can I use it on macOS?</summary><p data-i18n="a4">The macOS version is coming soon. You can currently download the Windows 10/11 installer.</p></details>
           <details><summary data-i18n="q5">How do I send an idea or a bug?</summary><p data-i18n-html="a5">Use the Feedback button in the app, or open an issue on <a href="https://github.com/Mericsdc/lrx-torn-tracker/issues" rel="noopener">GitHub</a>.</p></details>
         </div>
       </div>

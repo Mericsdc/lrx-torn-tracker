@@ -72,7 +72,7 @@ async function toWebp(conv, png, width, quality) {
 (async () => {
   const { port } = await new Promise((resolve, reject) => { child.once('message', resolve); child.once('exit', (code) => reject(new Error('fixture exited ' + code))); });
   const base = 'http://127.0.0.1:' + port;
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE, headless: true });
   const conv = await (await browser.newContext()).newPage();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await context.addInitScript((lang) => { window.electronAPI = { onUpdateProgress: () => {} }; try { localStorage.setItem('tt.lang', lang); } catch {} }, process.env.SHOT_LANG || 'en');
@@ -89,7 +89,7 @@ async function toWebp(conv, png, width, quality) {
     if (p === '/api/targets') return json(targets(Number(url.searchParams.get('faction')) || 6));
     if (p === '/api/travel') return json(travel());
     if (p === '/api/company') return json({ error: 'Not a company director', code: 7 }, 400);
-    if (p.startsWith('/api/') && !['/api/config', '/api/features', '/api/lang', '/api/war-groups'].includes(p)) return json({ error: 'Not available in demo' }, 412);
+    if (p.startsWith('/api/') && !['/api/config', '/api/features', '/api/lang', '/api/war-groups', '/api/overview-layouts'].includes(p)) return json({ error: 'Not available in demo' }, 412);
     return route.continue();
   });
   const page = await context.newPage();
@@ -111,7 +111,14 @@ async function toWebp(conv, png, width, quality) {
   await page.locator('#auth-submit').click();
   await page.locator('#auth-screen').waitFor({ state: 'hidden' });
   await page.evaluate(() => { showView('overview'); window.scrollTo(0, 0); });
+  await page.locator('#dock-toggle').click();
+  await page.locator('#dock-toggle[aria-expanded="false"]').waitFor();
+  await page.evaluate(() => window.LRXOverviewEdit.start());
+  await page.getByRole('button', { name: /Add widget|Widget ekle/ }).click();
+  await page.locator('.ow-add-item').first().waitFor({ state: 'visible' });
   await shot('overview', { wait: 1500 });
+  await page.evaluate(() => window.LRXOverviewEdit.stop());
+  await page.locator('#dock-toggle').click();
 
   await page.locator('[data-view="war"]').click();
   await page.evaluate(() => { state.factionId = 6; state.targets = null; loadTargets(); });
@@ -127,7 +134,14 @@ async function toWebp(conv, png, width, quality) {
   await shot('war', { wait: 1400 });
 
   await page.locator('[data-view="travel"]').click();
+  await page.evaluate(() => window.openTravelView('roi', { block: 'planner' }));
+  await page.locator('.dp-dial-svg').waitFor({ state: 'visible' });
+  await page.locator('#tv-planner').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot('travel', { wait: 2000 });
+  await page.evaluate(() => window.openTravelView('country', { block: 'countries' }));
+  await page.locator('.tv-ccard').first().waitFor({ state: 'visible' });
+  await page.locator('.tv-ccard').first().evaluate((el) => el.parentElement.scrollIntoView({ block: 'start' }));
+  await shot('countries');
 
   await page.locator('[data-view="settings"]').click();
   await page.locator('[data-set-tab="torn"]').click();
@@ -137,4 +151,5 @@ async function toWebp(conv, png, width, quality) {
   await browser.close();
   child.kill();
   fs.rmSync(temp, { recursive: true, force: true });
+  if (errors.length) process.exitCode = 1;
 })().catch((e) => { console.error(e); child.kill(); process.exit(1); });

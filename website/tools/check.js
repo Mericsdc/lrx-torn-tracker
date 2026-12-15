@@ -8,7 +8,7 @@ const OUT = path.resolve(process.argv[3] || path.join(__dirname, '..', 'checks')
 fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const report = [];
   for (const [w, h, name] of [[1440, 900, 'desktop'], [390, 844, 'mobile']]) {
     for (const lang of ['en', 'tr']) {
@@ -19,8 +19,18 @@ fs.mkdirSync(OUT, { recursive: true });
       }, lang);
       const page = await ctx.newPage();
       const errors = [];
+      const warnings = [];
+      const external = [];
+      page.on('request', (request) => {
+        if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== new URL(BASE).origin) {
+          external.push(request.url());
+        }
+      });
       page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-      page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text()); });
+      page.on('console', (m) => {
+        if (m.type() === 'error') errors.push(m.text());
+        if (m.type() === 'warning') warnings.push(m.text());
+      });
       page.on('requestfailed', (r) => errors.push('failed: ' + r.url()));
       page.on('response', (r) => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
       await page.goto(BASE, { waitUntil: 'networkidle' });
@@ -37,11 +47,20 @@ fs.mkdirSync(OUT, { recursive: true });
       const info = await page.evaluate(() => ({
         csp: window.__csp, ready: document.querySelector('#flex').dataset.ready, lang: document.documentElement.lang,
         overflowX: document.documentElement.scrollWidth > window.innerWidth, title: document.querySelector('#flex-title').textContent,
+        macButtons: ['.hero-actions', '.dl-actions'].map((selector) => {
+          const button = document.querySelector(`${selector} button.btn-soon`);
+          return { disabled: button?.disabled && button.getAttribute('aria-disabled') === 'true', label: button?.querySelector('.soon-tag')?.textContent };
+        }),
       }));
-      report.push({ name, lang, ...info, errors });
+      report.push({ name, requestedLang: lang, ...info, errors, warnings, external });
       await ctx.close();
     }
   }
   console.log(JSON.stringify(report, null, 1));
   await browser.close();
+  if (report.some((result) => result.csp.length || result.errors.length || result.external.length
+    || result.lang !== result.requestedLang || result.overflowX
+    || result.macButtons.some((button) => !button.disabled || button.label !== (result.lang === 'tr' ? 'Yakında' : 'Coming soon')))) {
+    process.exitCode = 1;
+  }
 })().catch((e) => { console.error(e); process.exit(1); });
