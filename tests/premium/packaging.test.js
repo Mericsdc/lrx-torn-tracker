@@ -12,7 +12,7 @@ test('update packages exclude payment databases, environment secrets and nested 
     assert.ok(resolved.startsWith(path.resolve(os.tmpdir()) + path.sep)); assert.ok(path.basename(resolved).startsWith('lrx-package-fixture-'));
     fs.rmSync(resolved, { recursive: true, force: true });
   });
-  const files = ['server.js', '.env', '.env.live', 'premium.env', '.gitnexus/gitnexus.json', 'data/config.json', 'premium/live.sqlite', 'premium/live.sqlite-wal', 'premium/live.sqlite-shm', 'premium/live.db', 'premium/service.log', 'premium/data/backup.json', 'premium/config.example.env', 'premium/migrations/001-premium.sql'];
+  const files = ['server.js', '.env', '.env.live', 'premium.env', '.agents/environment.json', '.gitnexus/gitnexus.json', 'data/config.json', 'premium/live.sqlite', 'premium/live.sqlite-wal', 'premium/live.sqlite-shm', 'premium/live.db', 'premium/service.log', 'premium/data/backup.json', 'premium/config.example.env', 'premium/migrations/001-premium.sql'];
   for (const file of files) { fs.mkdirSync(path.dirname(path.join(temp, file)), { recursive: true }); fs.writeFileSync(path.join(temp, file), 'synthetic fixture only'); }
   assert.deepEqual(listFiles(temp).sort(), ['premium/config.example.env', 'premium/migrations/001-premium.sql', 'server.js']);
 });
